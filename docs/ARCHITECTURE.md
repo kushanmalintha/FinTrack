@@ -19,7 +19,7 @@
 
 | Area | Choice | Source |
 |---|---|---|
-| Framework | Expo (React Native). Exact SDK version recorded here at M0. | D-002 |
+| Framework | Expo SDK 58 (`expo` ~58.1.2), React Native 0.88.2, React 19.3.0. | D-002 |
 | Language | TypeScript, strict | D-009 |
 | Navigation | Expo Router | D-011 |
 | Backend services | Firebase Auth and Cloud Firestore via the modular JS SDK | D-002 |
@@ -33,7 +33,21 @@
 | Icons | `@expo/vector-icons`, MaterialCommunityIcons family only | D-021 |
 | Tests | Jest for domain logic. Firebase emulator for security rules. | NFR-008 |
 
-Firebase project id: `fintrack-v01` (Spark plan). Library versions: recorded here at M0.
+Firebase project id: `fintrack-v01` (Spark plan).
+
+Library versions installed at M0 (the rest are added in the milestone that uses them, always with `npx expo install` or the version Expo pins):
+
+| Package | Version |
+|---|---|
+| `expo-router` | ~58.0.35 |
+| `react-native-reanimated`, `react-native-worklets` | 4.7.1, 0.13.0 (Expo Router template defaults) |
+| `react-native-gesture-handler`, `react-native-screens`, `react-native-safe-area-context` | ~3.3.0, ~4.31.0, ~5.11.1 |
+| `react-dom`, `react-native-web` | 19.3.0, ~0.21.4 (peer dependencies of Expo Router; the app does not target web) |
+| `typescript` | ~6.0.3 (does not auto-load `@types/*`; `tsconfig.json` lists `"types": ["jest"]`) |
+| `jest`, `jest-expo`, `@types/jest` | ~30.5.2, ~58.0.16, 30.0.0 |
+| `eslint`, `eslint-config-expo`, `eslint-config-prettier`, `prettier` | 9.39.5, ~58.0.4, 10.2.0, 3.10.2 |
+
+Path alias: `@/*` maps to `src/*` in `tsconfig.json` and Jest. Routes live in the root `app/` folder.
 
 ## 3. Project structure
 

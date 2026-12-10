@@ -14,13 +14,13 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 ## M0 — Project setup
 
 - [x] Owner confirms the Proposed decisions D-009 to D-013 and answers OQ-005 (done in session 1)
-- [ ] Create the Expo TypeScript project; pin the SDK version and record it in ARCHITECTURE.md
-- [ ] ESLint, Prettier, Jest, path aliases
-- [ ] Create the Firebase project (record its id in ARCHITECTURE.md), register the Web app, add `.env.example`
-- [ ] Theme tokens for light and dark
-- [ ] Money helpers in `src/domain/` with unit tests
-- [ ] The app runs in Expo Go on a device or emulator (D-026)
-- [ ] The docs consistency check in CLAUDE.md passes
+- [x] Create the Expo TypeScript project; pin the SDK version and record it in ARCHITECTURE.md
+- [x] ESLint, Prettier, Jest, path aliases
+- [x] Create the Firebase project (record its id in ARCHITECTURE.md), register the Web app, add `.env.example`
+- [x] Theme tokens for light and dark
+- [x] Money helpers in `src/domain/` with unit tests
+- [x] The app runs in Expo Go on a device or emulator (D-026)
+- [x] The docs consistency check in CLAUDE.md passes
 
 ## M1 — Auth and onboarding
 
@@ -145,11 +145,11 @@ Every requirement in the PRD must have exactly one row here.
 | FR-112 | M5 | Todo |
 | FR-113 | M5 | Todo |
 | FR-114 | M5 | Todo |
-| NFR-001 | M0 | Todo |
+| NFR-001 | M0 | Done |
 | NFR-002 | M1 | Todo |
-| NFR-003 | M0 | Todo |
+| NFR-003 | M0 | Done |
 | NFR-004 | M3 | Todo |
 | NFR-005 | M10 | Todo |
 | NFR-006 | M10 | Todo |
 | NFR-007 | M10 | Todo |
-| NFR-008 | M0 | Todo |
+| NFR-008 | M0 | Done |

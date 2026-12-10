@@ -18,6 +18,18 @@
 
 ---
 
+## Session 7 — 2026-12-10 — M0 project setup
+
+**Goal:** Build M0: Expo project, tooling, theme tokens, money helpers.
+**Done:** Expo SDK 58 project with Expo Router and strict TypeScript at the repo root; ESLint, Prettier, Jest and the `@/` alias; light and dark theme tokens with category palette keys (D-021); money helpers and currency table in `src/domain/` with 25 passing tests (D-010, NFR-003); `.env.example`; Firebase project id recorded. `npm test`, `npm run typecheck`, `npm run lint` and `expo-doctor` pass, and an Android bundle builds. NFR-001, NFR-003 and NFR-008 are `Done` after the owner confirmed the app opens in Expo Go and follows the system theme.
+**Docs changed:** ARCHITECTURE.md (SDK and library versions, alias note). ROADMAP.md (M0 tasks ticked, three NFR rows In progress).
+**Decisions made:** none.
+**Mismatches found:** Expo Router needs `react-dom` and `react-native-web` as peer dependencies even for Android, so they are installed (recorded in ARCHITECTURE.md). The Expo template puts routes in `src/app`; the project keeps them in root `app/` as ARCHITECTURE.md says. The `expo install` helper failed to run npm on Windows, so dev tools were installed with plain `npm install`.
+**Next:** Start M1 (auth and onboarding): complete the M1 owner steps in `docs/PLAYBOOK.md` first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 6 — 2026-12-10 — Expo Go instead of development builds
 
 **Goal:** Let the owner use Expo Go, which D-017 ruled out.
