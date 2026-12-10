@@ -49,6 +49,19 @@ Library versions installed at M0 (the rest are added in the milestone that uses 
 
 Path alias: `@/*` maps to `src/*` in `tsconfig.json` and Jest. Routes live in the root `app/` folder.
 
+Libraries added at M1:
+
+| Package | Version | Notes |
+|---|---|---|
+| `firebase` | 13.5.0 | Modular JS SDK (D-002). Auth uses `initializeAuth` with `getReactNativePersistence(AsyncStorage)`. Its default TypeScript types omit that function, so `src/types/firebase-auth-rn.d.ts` declares it. |
+| `@react-native-async-storage/async-storage` | 2.2.0 | Pinned to the version Expo Go bundles. Version 3.x has native code Expo Go does not include (D-026). |
+| `@react-native-community/netinfo` | 12.0.1 | Connectivity (D-007). |
+| `zod` | 4.6.7 | Input validation in `src/domain/auth-schemas.ts`. |
+| `@firebase/rules-unit-testing` | 6.0.0 | Dev. Rules tests; version 6 is the one that supports `firebase` 13. |
+| `@babel/preset-env`, `@babel/preset-typescript`, `@types/node` | dev | Used only by `jest.rules.config.js` and the rules test. |
+
+Tests: `npm test` runs the React Native Jest suite (everything except `firebase/`). `npm run test:rules` starts the Firestore emulator and runs `firebase/tests/` in Node. It needs Java. `typedRoutes` is off so `npm run typecheck` does not depend on generated files.
+
 ## 3. Project structure
 
 ```
@@ -63,7 +76,7 @@ src/
   components/         Shared UI
   theme/              Light and dark tokens
   lib/                Connectivity guard, notification helpers
-firebase/             firestore.rules, firestore.indexes.json, firebase.json
+firebase/             firestore.rules, firestore.indexes.json, tests/ (rules tests). firebase.json and .firebaserc are in the repo root, where the Firebase CLI looks for them.
 docs/                 Project documentation
 ```
 
@@ -113,28 +126,25 @@ Composite indexes live in `firebase/firestore.indexes.json`. Expected: `accountI
 
 Location: `firebase/firestore.rules`, version-controlled and deployed with the Firebase CLI. Rules are the only server-side enforcement (D-001), so they are treated as code and tested on the emulator (NFR-008).
 
-Baseline:
+As built at M1, every collection in section 4 has its own validation function, and anything not matched is denied:
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+- Only the owner (`request.auth.uid == uid`) can read, create, update or delete.
+- A write must contain exactly the fields listed in section 4 (required fields present, no extra fields), with the right types.
+- Enums are enforced: account type, category kind, all seven transaction types with their per-type fields, adjustment direction, loan kind and status, goal contribution direction, recurring frequency.
+- Money fields are integers. `amountMinor`, `limitMinor`, `targetMinor` and `principalMinor` must be greater than zero. Balances may be negative. An expense's `refundedMinor` and a loan's `repaidMinor` cannot exceed the amount.
+- `createdAt` is set to the server time on create and cannot change afterwards. A transaction's `updatedAt` must be the server time on every write, and its `type` cannot change.
+- String length limits apply to names, notes and ids. Dates (`date`, `startDate`, `nextDueDate`, `targetDate`, `dueDate`, and so on) are Firestore timestamps.
+- Not enforceable in rules, so done in code: balance and total consistency (I-1 to I-7), "archive instead of delete" (I-5), and locking the currency after the first transaction (FR-012).
 
-M1 must tighten this per collection (and each later milestone extends it for new collections and transaction types): enum values (all seven transaction types, loan kind and status), `amountMinor` is an integer greater than zero, required fields present, `createdAt` not changeable, string length limits.
+Each later milestone extends these rules and their tests when it changes a collection.
 
 Firebase client config values are not secrets, but they are kept in `.env` (`EXPO_PUBLIC_*`) with a committed `.env.example`. Service-account keys never enter the repository (NFR-002).
 
 ## 6. Key flows
 
-**App launch.** Read auth state. If signed out, go to auth. If signed in without `onboardingComplete`, go to currency selection (FR-010). Otherwise go to the tabs, then run recurring catch-up and budget alert evaluation.
+**App launch.** Read auth state. If signed out, go to auth. If signed in and the `users/{uid}` document does not exist yet, go to currency selection (FR-010). Otherwise go to the tabs, then run recurring catch-up and budget alert evaluation. The profile document is created when the currency is chosen, not at sign-up, with `onboardingComplete` set to true, so "no document" means onboarding is not finished. The profile listener ignores a document the server has not yet confirmed, so a rejected write never lets the user into the app. Routing uses `Stack.Protected` groups in `app/_layout.tsx`.
 
-**Every write (D-007, FR-100).** Check connectivity first and block with a message if offline. Await the Firestore write with a timeout, because offline the promise never resolves. Show a failure message on timeout and do not assume success.
+**Every write (D-007, FR-100).** Check connectivity first and block with a message if offline. Await the Firestore write with a timeout, because offline the promise never resolves. Show a failure message on timeout and do not assume success. Implemented by `guardedWrite` in `src/lib/write-guard.ts` (10 second default timeout), which `src/data/write.ts` applies to every Firestore write. Sign-in, sign-up and password reset check connectivity too. `OfflineBanner` shows while the device is offline. After a timeout the write may still reach the server, so the outcome is unknown and the screen must re-read.
 
 **Recurring catch-up (FR-071).** On launch and on return to foreground, for each active rule with `nextDueDate` on or before today, create each missed occurrence (I-4) and advance `nextDueDate`. Monthly rules use the last day of shorter months (FR-074). Then reschedule local reminders (FR-072).
 

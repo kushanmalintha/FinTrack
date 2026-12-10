@@ -1,0 +1,47 @@
+import { buildProfile, fallbackDisplayName } from '../profile';
+
+describe('buildProfile', () => {
+  it('builds the onboarding profile with defaults', () => {
+    expect(buildProfile('Kushan', 'LKR')).toEqual({
+      displayName: 'Kushan',
+      currency: 'LKR',
+      currencyExponent: 2,
+      budgetStartDay: 1,
+      themePreference: 'system',
+      onboardingComplete: true,
+    });
+  });
+
+  it('uses the currency exponent for 0 and 3 decimal currencies', () => {
+    expect(buildProfile('A', 'JPY').currencyExponent).toBe(0);
+    expect(buildProfile('A', 'KWD').currencyExponent).toBe(3);
+  });
+
+  it('trims and limits the display name', () => {
+    expect(buildProfile('  Sam  ', 'USD').displayName).toBe('Sam');
+    expect(buildProfile('x'.repeat(80), 'USD').displayName).toHaveLength(50);
+  });
+
+  it('falls back to a default name when the name is blank', () => {
+    expect(buildProfile('   ', 'USD').displayName).toBe('FinTrack user');
+  });
+
+  it('throws for an unsupported currency', () => {
+    expect(() => buildProfile('A', 'XXX')).toThrow('Unsupported currency');
+  });
+});
+
+describe('fallbackDisplayName', () => {
+  it('prefers the account display name', () => {
+    expect(fallbackDisplayName(' Kushan ', 'k@example.com')).toBe('Kushan');
+  });
+
+  it('uses the part of the email before the @', () => {
+    expect(fallbackDisplayName(null, 'kushan@example.com')).toBe('kushan');
+    expect(fallbackDisplayName('  ', 'sam@example.com')).toBe('sam');
+  });
+
+  it('uses a default when nothing is available', () => {
+    expect(fallbackDisplayName(null, null)).toBe('FinTrack user');
+  });
+});

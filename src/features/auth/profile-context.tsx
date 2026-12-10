@@ -1,0 +1,61 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import { subscribeProfile } from '@/data/users';
+import type { UserProfile } from '@/domain/profile';
+
+import { useAuth } from './auth-context';
+
+export type ProfileState =
+  | { status: 'idle' | 'loading' | 'missing' }
+  | { status: 'ready'; profile: UserProfile }
+  | { status: 'error' };
+
+export type ProfileContextValue = ProfileState & { retry: () => void };
+
+const ProfileContext = createContext<ProfileContextValue>({ status: 'idle', retry: () => {} });
+
+/** Follows `users/{uid}` for the signed-in user. "missing" means onboarding is not finished. */
+export function ProfileProvider({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const uid = auth.user?.uid ?? null;
+  const [attempt, setAttempt] = useState(0);
+  // The last result, tagged with the user and attempt it belongs to, so a stale result is ignored.
+  const [result, setResult] = useState<{ key: string; state: ProfileState } | null>(null);
+
+  const key = `${uid}:${attempt}`;
+
+  useEffect(() => {
+    if (!uid) return;
+    return subscribeProfile(
+      uid,
+      (profile) =>
+        setResult({ key, state: profile ? { status: 'ready', profile } : { status: 'missing' } }),
+      () => setResult({ key, state: { status: 'error' } }),
+    );
+  }, [uid, key]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  const value = useMemo<ProfileContextValue>(() => {
+    const state: ProfileState = !uid
+      ? { status: 'idle' }
+      : result?.key === key
+        ? result.state
+        : { status: 'loading' };
+    return { ...state, retry };
+  }, [uid, key, result, retry]);
+
+  return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+export function useProfile(): ProfileContextValue {
+  return useContext(ProfileContext);
+}

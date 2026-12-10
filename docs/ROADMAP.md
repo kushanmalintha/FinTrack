@@ -24,10 +24,10 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M1 — Auth and onboarding
 
-- [ ] Email/password sign-up, sign-in, reset, sign-out
-- [ ] Currency selection and user profile document (including `budgetStartDay`, default 1)
-- [ ] Connectivity banner and write guard
-- [ ] Firestore rules per collection, with emulator tests
+- [x] Email/password sign-up, sign-in, reset, sign-out
+- [x] Currency selection and user profile document (including `budgetStartDay`, default 1)
+- [x] Connectivity banner and write guard
+- [x] Firestore rules per collection, with emulator tests
 
 ## M2 — Accounts and categories
 
@@ -95,12 +95,12 @@ Every requirement in the PRD must have exactly one row here.
 
 | Requirement | Milestone | Status |
 |---|---|---|
-| FR-001 | M1 | Todo |
+| FR-001 | M1 | Done |
 | FR-002 | M1 | Deferred |
-| FR-003 | M1 | Todo |
-| FR-004 | M1 | Todo |
+| FR-003 | M1 | Done |
+| FR-004 | M1 | Done |
 | FR-005 | M10 | Todo |
-| FR-010 | M1 | Todo |
+| FR-010 | M1 | Done |
 | FR-011 | M2 | Todo |
 | FR-012 | M3 | Todo |
 | FR-013 | M3 | Todo |
@@ -139,14 +139,14 @@ Every requirement in the PRD must have exactly one row here.
 | FR-090 | M10 | Todo |
 | FR-091 | M10 | Todo |
 | FR-092 | M8 | Todo |
-| FR-100 | M1 | Todo |
+| FR-100 | M1 | Done |
 | FR-110 | M5 | Todo |
 | FR-111 | M5 | Todo |
 | FR-112 | M5 | Todo |
 | FR-113 | M5 | Todo |
 | FR-114 | M5 | Todo |
 | NFR-001 | M0 | Done |
-| NFR-002 | M1 | Todo |
+| NFR-002 | M1 | Done |
 | NFR-003 | M0 | Done |
 | NFR-004 | M3 | Todo |
 | NFR-005 | M10 | Todo |
