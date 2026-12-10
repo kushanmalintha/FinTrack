@@ -33,7 +33,7 @@
 | Icons | `@expo/vector-icons`, MaterialCommunityIcons family only | D-021 |
 | Tests | Jest for domain logic. Firebase emulator for security rules. | NFR-008 |
 
-Library versions and the Firebase project id: recorded here at M0.
+Firebase project id: `fintrack-v01` (Spark plan). Library versions: recorded here at M0.
 
 ## 3. Project structure
 
