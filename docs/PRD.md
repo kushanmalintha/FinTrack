@@ -18,7 +18,7 @@ A single individual per account. Each user's data is private to them. No sharing
 
 **In v1:** income/expense tracking with bank, cash, card and e-wallet accounts, category icons, transfers, balance adjustments, refunds, loans and debts, budgets with alerts, savings goals, recurring bills with reminders, charts and reports per budget period, dark mode. Platform: Android (D-005).
 
-**Later (not v1):** iOS release, PIN/biometric lock, CSV export, CSV import, multi-currency, household sharing, bank sync, receipt scanning, server-sent push notifications, web version.
+**Later (not v1):** Google sign-in (FR-002), iOS release, PIN/biometric lock, CSV export, CSV import, multi-currency, household sharing, bank sync, receipt scanning, server-sent push notifications, web version.
 
 **Terms.** *Budget period:* the span that starts on the user's budget start day (FR-013) and ends the day before that day in the next month. With start day 1 it is the calendar month. A period is named after the calendar month in which it ends, so 25 Jan to 24 Feb is February (D-018).
 
@@ -29,7 +29,7 @@ A single individual per account. Each user's data is private to them. No sharing
 | ID | Requirement | Basis |
 |---|---|---|
 | FR-001 | The user can create an account and sign in with email and password. | C |
-| FR-002 | The user can sign in with Google. | C |
+| FR-002 | The user can sign in with Google. Not in v1 (D-026). | C |
 | FR-003 | The user can reset a forgotten password by email. | C |
 | FR-004 | The user can sign out. The session persists across app restarts until sign-out. | C |
 | FR-005 | The user can permanently delete their account and all their data from inside the app (Google Play requires an in-app deletion path for apps with account creation; verify at release). | C |
@@ -161,7 +161,7 @@ When a question is answered, record the answer as a decision in DECISIONS.md, th
 | ID | Question | Default if unanswered | Blocks | Status |
 |---|---|---|---|---|
 | OQ-001 | Are transfers between accounts part of v1? | Yes, as a third transaction type | M3 | Resolved by D-014 |
-| OQ-002 | How is Google sign-in implemented with the JS SDK in Expo (auth-session flow or native Google sign-in in a dev build)? | Decide in M1 after testing on a device | M1 | Resolved by D-017 |
+| OQ-002 | How is Google sign-in implemented with the JS SDK in Expo (auth-session flow or native Google sign-in in a dev build)? | Decide in M1 after testing on a device | M1 | Resolved by D-026 |
 | OQ-003 | Which charting library is used? | A lightweight SVG-based library, chosen in M9 | M9 | Resolved by D-016 |
 | OQ-004 | Do goal contributions move money out of an account (change its balance)? | No, goals are tracked separately | M7 | Resolved by D-015 |
 | OQ-005 | App name, Android package id and Firebase project name? | Placeholder `finance-app`. The package id is permanent once published | M0 | Resolved by D-020 |

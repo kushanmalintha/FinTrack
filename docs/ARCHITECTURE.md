@@ -8,7 +8,7 @@
 
 ```
  Android app (Expo, React Native, TypeScript)
-   |-- Firebase Auth       (email/password, Google)
+   |-- Firebase Auth       (email/password)
    |-- Cloud Firestore     (all user data, owner-only rules)
    |-- Local only          (AsyncStorage for auth session, local notifications)
 
@@ -28,7 +28,7 @@
 | Notifications | `expo-notifications`, local only | D-001, D-013 |
 | Dates and validation | `date-fns`, `zod` | D-013 |
 | Charts | `react-native-gifted-charts` and its peer dependencies | D-016 |
-| Google sign-in | Native Google Sign-In module in a development build. Its ID token is exchanged for a Firebase credential. Expo Go is not used. | D-017 |
+| Runtime | Expo Go for development and testing. Only modules bundled with Expo Go are used. The Expo SDK matches the Expo Go version on the test device. Google sign-in is not in v1. | D-026 |
 | Localization | English only. Formats follow the device locale. | D-019 |
 | Icons | `@expo/vector-icons`, MaterialCommunityIcons family only | D-021 |
 | Tests | Jest for domain logic. Firebase emulator for security rules. | NFR-008 |
@@ -114,13 +114,11 @@ service cloud.firestore {
 
 M1 must tighten this per collection (and each later milestone extends it for new collections and transaction types): enum values (all seven transaction types, loan kind and status), `amountMinor` is an integer greater than zero, required fields present, `createdAt` not changeable, string length limits.
 
-Firebase client config values are not secrets, but they are kept in `.env` (`EXPO_PUBLIC_*`) with a committed `.env.example`. The Google web client id is kept the same way. Service-account keys never enter the repository (NFR-002).
+Firebase client config values are not secrets, but they are kept in `.env` (`EXPO_PUBLIC_*`) with a committed `.env.example`. Service-account keys never enter the repository (NFR-002).
 
 ## 6. Key flows
 
 **App launch.** Read auth state. If signed out, go to auth. If signed in without `onboardingComplete`, go to currency selection (FR-010). Otherwise go to the tabs, then run recurring catch-up and budget alert evaluation.
-
-**Google sign-in (FR-002, D-017).** The native module returns an ID token. Exchange it for a Firebase credential with the JS SDK and sign in. This needs the web client id in `.env` and the app's SHA-1 fingerprints registered in Firebase.
 
 **Every write (D-007, FR-100).** Check connectivity first and block with a message if offline. Await the Firestore write with a timeout, because offline the promise never resolves. Show a failure message on timeout and do not assume success.
 

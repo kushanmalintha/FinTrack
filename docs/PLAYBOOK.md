@@ -19,7 +19,7 @@
 |---|---|
 | Node.js (current LTS) and npm | Run Expo and tests |
 | Git, and a GitHub repository | Version control |
-| Android Studio with the Android SDK and an emulator, or a physical Android phone with USB debugging on | Run development builds |
+| The Expo Go app from the Play Store on an Android phone (or, optionally, Android Studio with an emulator) | Run the app during development (D-026) |
 | A recent JDK | Required by the Firestore emulator for rules tests (check the Firebase emulator docs for the current minimum version) |
 | Firebase CLI (`npm install -g firebase-tools`, then `firebase login`) | Run emulators and deploy rules |
 | EAS CLI (`npm install -g eas-cli`, then `eas login`) | Cloud builds, mainly for release |
@@ -120,8 +120,7 @@ Every milestone follows the same pattern: do the owner steps, start a session wi
 **Before you start (owner)**
 - Install the tools in section 1 and commit the docs.
 - In the Firebase console, create a project on the free Spark plan. Choose the project name. Its id must be globally unique.
-- In that project, register an Android app using the package id from D-020. Download `google-services.json` and keep it outside the repo for now.
-- In the same project, register a Web app. Copy its config values (api key, auth domain, project id, app id and so on) somewhere safe; they go in `.env` later.
+- In that project, register a Web app. Copy its config values (api key, auth domain, project id, app id and so on) somewhere safe; they go in `.env` later.
 - Tell Claude Code the Firebase project id so it can record it in ARCHITECTURE.md.
 
 **Prompt for Claude Code**
@@ -132,8 +131,8 @@ Constraints: do not overwrite or delete CLAUDE.md or docs/. Scaffold the Expo
 TypeScript project with Expo Router in the repo root (scaffold in a temp folder and move
 files if needed) and remove all demo screens and sample code. Pin the Expo SDK version.
 Record the SDK version, library versions and the Firebase project id (<project id>) in
-ARCHITECTURE.md. Propose where google-services.json lives and whether the native android
-folder is committed; once I agree, record each as a decision in DECISIONS.md.
+ARCHITECTURE.md. The project must run in Expo Go (D-026): use only modules bundled with
+Expo Go and choose the Expo SDK version that the current Expo Go supports.
 Build the theme tokens, the money helpers with unit tests, ESLint, Prettier and Jest.
 ```
 
@@ -141,36 +140,34 @@ Build the theme tokens, the money helpers with unit tests, ESLint, Prettier and 
 
 **You verify**
 - `npm test` and `npx tsc --noEmit` pass, and Claude Code reports that the docs consistency check passes.
-- Build and install a development build on your phone or emulator (`npx expo run:android`, or `eas build --profile development --platform android` and install the result), then start the dev server with `npx expo start --dev-client`. The themed empty app opens.
+- Run `npx expo start`, open Expo Go on your phone (same Wi-Fi network) and scan the QR code. The themed empty app opens. If the phone cannot connect, try `npx expo start --tunnel`.
 - Switch the phone between light and dark mode; the app follows.
-- You understand and agree with the two decisions Claude Code recorded.
+- You understand and agree with any decision Claude Code recorded.
 
 **Commit:** `chore: project setup [NFR-001]`. Merge to `main`.
 
 ### M1 — Auth and onboarding
 
 **Before you start (owner)**
-- Firebase console, Authentication: enable the Email/Password and Google sign-in providers.
+- Firebase console, Authentication: enable the Email/Password sign-in provider.
 - Firebase console, Firestore: create the database in production mode. Pick a region near you, for example Mumbai (`asia-south1`) or Singapore (`asia-southeast1`). The region cannot be changed later.
-- Get the debug SHA-1 fingerprint of your development build (Claude Code can tell you the command, usually `./gradlew signingReport` in the android folder). Add it to the Android app in Firebase project settings, then download a fresh `google-services.json`.
-- Copy the Google web client id (shown under the Google provider settings) and fill `.env` with it and the Web app config values from M0. Never commit `.env`.
+- Fill `.env` with the Web app config values from M0. Never commit `.env`.
 - Run `firebase login` and confirm Java is installed for the emulator.
 
 **Prompt for Claude Code**
 
 ```text
 We are starting M1. Plan first and wait for my approval. Implement every M1 task in ROADMAP.md.
-Use the native Google Sign-In approach from D-017 and the flows in ARCHITECTURE.md.
+Use email/password only (D-026) and the flows in ARCHITECTURE.md.
 Write firebase/firestore.rules and emulator tests that prove a user cannot read or write
 another user's data and that invalid writes are rejected. Do not deploy anything. When done,
 tell me the exact commands to run the emulator tests and to deploy the rules.
 ```
 
-**Claude Code implements:** Firebase initialisation and auth persistence, sign-up, sign-in, reset and sign-out screens, Google sign-in, the route guard (signed out, onboarding, tabs), currency selection and the `users/{uid}` profile document, the offline banner and write guard, Firestore rules with emulator tests.
+**Claude Code implements:** Firebase initialisation and auth persistence, sign-up, sign-in, reset and sign-out screens, the route guard (signed out, onboarding, tabs), currency selection and the `users/{uid}` profile document, the offline banner and write guard, Firestore rules with emulator tests.
 
 **You verify**
 - Create an account with email, sign out, sign in, request a password reset and receive the email.
-- Google sign-in works on the phone. If you see a `DEVELOPER_ERROR`, the SHA-1 fingerprint or the web client id is wrong.
 - Force-close and reopen the app: you are still signed in.
 - Turn on airplane mode: the banner appears and any save is blocked with a clear message.
 - The Firestore console shows a `users/{uid}` document with the expected fields.
@@ -379,8 +376,8 @@ functions the home screen and budgets use, so the numbers cannot disagree.
 ```text
 We are starting M10. Plan first and wait for my approval. Implement every M10 task in ROADMAP.md.
 Account deletion must remove every subcollection and then the auth user, including the
-re-authentication step in ARCHITECTURE.md. Configure app.json and eas.json for development,
-preview and production profiles. Do not run any eas build or firebase deploy command yourself.
+re-authentication step in ARCHITECTURE.md. Configure app.json and eas.json for preview and
+production profiles. Do not run any eas build or firebase deploy command yourself.
 Run an accessibility and dark-mode pass over every screen and list what you changed.
 ```
 
@@ -391,7 +388,7 @@ Run an accessibility and dark-mode pass over every screen and list what you chan
 - Every screen works in dark mode and with a larger system font.
 - Firebase usage in the console is well inside the free plan limits.
 - Run `eas build --platform android --profile production`, upload the bundle to an internal testing track in Play Console, and install it from there.
-- Add the release SHA-1 fingerprint, and the Play app signing fingerprint shown in Play Console, to the Android app in Firebase. Google sign-in on the Play-installed build fails without them.
+- Open the Play-installed build and check email sign-in, notifications and every screen once more. Release builds can behave differently from Expo Go.
 - Complete the Play data safety form and the store listing.
 
 **Commit:** `feat(settings): release readiness [FR-005]`. Tag the release, for example `v1.0.0`.
@@ -414,7 +411,7 @@ Run an accessibility and dark-mode pass over every screen and list what you chan
 | Claude Code ignores a decision | Point to the decision ID. If the decision is wrong, supersede it with Prompt 4 instead of letting the code drift. |
 | Docs and code disagree | Run Prompt 6, then decide which side is right. |
 | Session gets long or confused | Run Prompt 2, commit, then start a fresh session with Prompt 1. |
-| Google sign-in `DEVELOPER_ERROR` | The SHA-1 fingerprint of the build you installed is missing in Firebase, or the web client id in `.env` is wrong. Debug, release and Play signing builds each have a different fingerprint. |
+| Expo Go says the project is incompatible | The Expo SDK version in the project does not match the Expo Go app on your phone. Update Expo Go, or ask Claude Code to move the project to the supported SDK (record it in ARCHITECTURE.md). |
 | `permission-denied` from Firestore | The rules reject the write. Check the emulator test, not the client code. Redeploy rules if they changed. |
 | A query asks for an index | Have Claude Code add it to `firebase/firestore.indexes.json`, then deploy. |
 | A save hangs when offline | The write guard from M1 is missing on that path (D-007). It is a bug. |

@@ -18,6 +18,18 @@
 
 ---
 
+## Session 6 — 2026-12-10 — Expo Go instead of development builds
+
+**Goal:** Let the owner use Expo Go, which D-017 ruled out.
+**Done:** D-017 superseded by D-026. Google sign-in (FR-002) deferred because Expo Go cannot load the native module. Email/password remains the only sign-in method.
+**Docs changed:** DECISIONS (D-017 Superseded, D-026 added, notes on D-002 and D-003). PRD (FR-002 marked not in v1, listed under Later, OQ-002 now resolved by D-026). ROADMAP (M0 and M1 tasks, FR-002 Deferred). ARCHITECTURE (Auth, stack row, `.env` note, Google flow removed). PLAYBOOK (tools, M0, M1, M10, troubleshooting). CLAUDE.md (hard-constraint line).
+**Decisions made:** D-026.
+**Mismatches found:** `FinTrack-Playbook.md` in the repo root duplicates `docs/PLAYBOOK.md` and still describes development builds and Google sign-in. Deleted at the owner's request; `docs/PLAYBOOK.md` is the only playbook.
+**Next:** Owner finishes the M0 owner steps in `docs/PLAYBOOK.md` (Firebase project and Web app), then start M0.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 5 — 2026-12-10 — Checker script removed
 
 **Goal:** Remove the `check-docs.mjs` script at the owner's request.

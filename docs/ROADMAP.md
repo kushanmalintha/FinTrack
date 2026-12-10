@@ -16,16 +16,15 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 - [x] Owner confirms the Proposed decisions D-009 to D-013 and answers OQ-005 (done in session 1)
 - [ ] Create the Expo TypeScript project; pin the SDK version and record it in ARCHITECTURE.md
 - [ ] ESLint, Prettier, Jest, path aliases
-- [ ] Create the Firebase project (record its id in ARCHITECTURE.md), register the Android app with the package id from D-020, add `.env.example`
+- [ ] Create the Firebase project (record its id in ARCHITECTURE.md), register the Web app, add `.env.example`
 - [ ] Theme tokens for light and dark
 - [ ] Money helpers in `src/domain/` with unit tests
-- [ ] Android development build runs on a device or emulator (Expo Go is not used, D-017)
+- [ ] The app runs in Expo Go on a device or emulator (D-026)
 - [ ] The docs consistency check in CLAUDE.md passes
 
 ## M1 — Auth and onboarding
 
 - [ ] Email/password sign-up, sign-in, reset, sign-out
-- [ ] Google sign-in with the native module (D-017): register debug and release SHA-1 fingerprints, create the web client id
 - [ ] Currency selection and user profile document (including `budgetStartDay`, default 1)
 - [ ] Connectivity banner and write guard
 - [ ] Firestore rules per collection, with emulator tests
@@ -97,7 +96,7 @@ Every requirement in the PRD must have exactly one row here.
 | Requirement | Milestone | Status |
 |---|---|---|
 | FR-001 | M1 | Todo |
-| FR-002 | M1 | Todo |
+| FR-002 | M1 | Deferred |
 | FR-003 | M1 | Todo |
 | FR-004 | M1 | Todo |
 | FR-005 | M10 | Todo |

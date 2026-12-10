@@ -21,7 +21,7 @@
 - **Date:** 2026-12-10
 - **Decision:** Use Expo and the Firebase JS SDK. Use Firebase Authentication and Cloud Firestore. Firebase Storage is not used in v1.
 - **Why:** Simplest setup and fastest start. `@react-native-firebase` was offered and declined.
-- **Consequences:** Firestore has no persistent offline cache on React Native with this SDK (see D-007). Auth persistence needs AsyncStorage. Google sign-in uses a native module in a development build (D-017), so Expo Go is not used.
+- **Consequences:** Firestore has no persistent offline cache on React Native with this SDK (see D-007). Auth persistence needs AsyncStorage. Development runs in Expo Go (D-026, which superseded D-017).
 - **Rejected:** `@react-native-firebase` with Expo dev builds. Bare React Native CLI.
 
 ## D-003 — Single-user accounts, email/password and Google
@@ -32,6 +32,7 @@
 - **Why:** Simplest data model and security rules.
 - **Consequences:** No sharing in v1. Household budgets would need a new data model and new rules.
 - **Rejected:** Anonymous start with later upgrade. Shared household budgets.
+- **Amended by D-026:** the Google sign-in part is deferred. Email/password is the only sign-in method in v1.
 
 ## D-004 — Manual entry only
 
@@ -143,7 +144,8 @@
 
 ## D-017 — Native Google Sign-In in a development build
 
-- **Status:** Accepted
+- **Status:** Superseded
+- **Superseded by:** D-026
 - **Date:** 2026-12-10
 - **Decision:** Google sign-in uses a native Google Sign-In module. Its ID token is exchanged for a Firebase credential through the JS SDK.
 - **Why:** Best Android sign-in experience.
@@ -218,3 +220,12 @@
 - **Why:** Avoids rewriting totals and re-triggering alerts for periods that are already over.
 - **Consequences:** A refund received in a later period can make that period's category spending lower than the sum of its expenses. See FR-048.
 - **Alternative:** Reduce spending in the original expense's period. More accurate per purchase, but changes past reports.
+
+## D-026 — Expo Go for development; Google sign-in deferred
+
+- **Status:** Accepted
+- **Date:** 2026-12-10
+- **Decision:** The app is developed and tested in Expo Go. Email/password is the only sign-in method in v1. Google sign-in (FR-002) is deferred. No native modules outside those bundled with Expo Go are used. This supersedes D-017 and amends D-003.
+- **Why:** The owner prefers Expo Go and does not want the Android SDK and development-build setup. Expo Go cannot load the native Google Sign-In module.
+- **Consequences:** Firebase is configured from the Web app config values in `.env`; no `google-services.json`, SHA-1 fingerprints or web OAuth client id are needed for development. The Expo SDK version must match the Expo Go version on the test device. Adding Google sign-in or any custom native module later needs a development build and a new decision. The release build (M10) still uses EAS Build.
+- **Rejected:** Browser-based OAuth with `expo-auth-session`. Expo Go first and native Google sign-in later. Keeping development builds (D-017).

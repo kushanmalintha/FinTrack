@@ -33,7 +33,7 @@ Other files refer to things by ID (FR-xxx, NFR-xxx, D-xxx, OQ-xxx, M-n), never b
 - Do not invent requirements. If the task is not in the PRD, add it there as `P` (proposed), tell the owner, and wait for confirmation before building it.
 - Items marked `P` in the PRD and `Proposed` in DECISIONS.md are not binding. Ask the owner to confirm them before building anything that is expensive to reverse.
 - Never silently change a decision. Add a new entry in DECISIONS.md and mark the old one `Superseded`.
-- Hard constraints from accepted decisions: no custom backend, Cloud Functions or server code (D-001); Firebase JS SDK, not `@react-native-firebase` (D-002); no bank sync or import (D-004); one currency per user (D-006); block all writes while offline (D-007); development builds, not Expo Go (D-017). If a task seems to need to break one of these, stop and ask.
+- Hard constraints from accepted decisions: no custom backend, Cloud Functions or server code (D-001); Firebase JS SDK, not `@react-native-firebase` (D-002); no bank sync or import (D-004); one currency per user (D-006); block all writes while offline (D-007); Expo Go for development, so no native modules outside Expo Go and no Google sign-in in v1 (D-026). If a task seems to need to break one of these, stop and ask.
 - Screens never import `firebase/firestore` directly. Data access goes through `src/data/` (D-012).
 - Before changing the data model, update `docs/ARCHITECTURE.md` in the same change, and update `firebase/firestore.rules` and `firebase/firestore.indexes.json` if affected.
 - Commit messages reference the requirement: `feat(transactions): edit flow [FR-041]`.
