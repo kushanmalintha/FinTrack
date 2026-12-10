@@ -1,0 +1,143 @@
+# Architecture
+
+> **Owns:** HOW the app is built: stack, structure, data model, flows, security rules approach.
+> **Does not contain:** requirement wording (PRD.md), progress (ROADMAP.md), reasons for choices (DECISIONS.md). Requirements and decisions are referenced by ID only.
+> **Last updated:** 2026-12-10
+
+## 1. Overview
+
+```
+ Android app (Expo, React Native, TypeScript)
+   |-- Firebase Auth       (email/password, Google)
+   |-- Cloud Firestore     (all user data, owner-only rules)
+   |-- Local only          (AsyncStorage for auth session, local notifications)
+
+ No custom server. No Cloud Functions. (D-001)
+```
+
+## 2. Stack
+
+| Area | Choice | Source |
+|---|---|---|
+| Framework | Expo (React Native). Exact SDK version recorded here at M0. | D-002 |
+| Language | TypeScript, strict | D-009 |
+| Navigation | Expo Router | D-011 |
+| Backend services | Firebase Auth and Cloud Firestore via the modular JS SDK | D-002 |
+| Auth persistence | AsyncStorage via the SDK's React Native persistence helper | D-002, D-013 |
+| Connectivity | NetInfo | D-007, D-013 |
+| Notifications | `expo-notifications`, local only | D-001, D-013 |
+| Dates and validation | `date-fns`, `zod` | D-013 |
+| Charts | `react-native-gifted-charts` and its peer dependencies | D-016 |
+| Google sign-in | Native Google Sign-In module in a development build. Its ID token is exchanged for a Firebase credential. Expo Go is not used. | D-017 |
+| Localization | English only. Formats follow the device locale. | D-019 |
+| Icons | `@expo/vector-icons`, MaterialCommunityIcons family only | D-021 |
+| Tests | Jest for domain logic. Firebase emulator for security rules. | NFR-008 |
+
+Library versions and the Firebase project id: recorded here at M0.
+
+## 3. Project structure
+
+```
+app/                  Expo Router routes. Thin: no business logic.
+  (auth)/             sign-in, sign-up, reset-password
+  (onboarding)/       currency selection
+  (tabs)/             home, transactions, budgets, goals, reports
+src/
+  domain/             Pure TypeScript: money, budget periods, recurrence dates, budget math, default categories, types. Unit-tested.
+  data/               Firebase init, Firestore converters, repository functions (D-012)
+  features/           Per-feature hooks and components
+  components/         Shared UI
+  theme/              Light and dark tokens
+  lib/                Connectivity guard, notification helpers
+firebase/             firestore.rules, firestore.indexes.json, firebase.json
+docs/                 Project documentation
+```
+
+Rule: screens import from `src/features` and `src/domain`, never from `firebase/firestore` directly (D-012).
+
+## 4. Data model
+
+All data is under `users/{uid}`. Field names are camelCase. Amounts are integers in minor units and always positive (D-010). Budget periods are computed from dates and never stored on transactions (see Budget periods below).
+
+| Path | Fields |
+|---|---|
+| `users/{uid}` | displayName, currency (ISO 4217), currencyExponent, budgetStartDay (1 to 28, default 1), themePreference (system, light or dark), onboardingComplete, createdAt |
+| `users/{uid}/accounts/{id}` | name, type (cash, bank, card, ewallet), openingBalanceMinor, balanceMinor, archived, createdAt |
+| `users/{uid}/categories/{id}` | name, kind (income or expense), icon (icon key, D-021), color (theme palette key, so it adapts to dark mode), archived, isDefault |
+| `users/{uid}/transactions/{id}` | type (income, expense, transfer, adjustment, refund, loan or loanRepayment), amountMinor, accountId, date, note, createdAt, updatedAt. By type: income and expense have categoryId, and optionally recurringRuleId. Expense also has refundedMinor. Transfer has toAccountId. Adjustment has direction (increase or decrease). Refund has refundOfId and the original expense's categoryId. Loan and loanRepayment have loanId. |
+| `users/{uid}/budgets/{id}` | categoryId (null for the overall budget), limitMinor, lastAlert (periodKey and threshold) |
+| `users/{uid}/goals/{id}` | name, targetMinor, savedMinor, targetDate (optional), completedAt (optional) |
+| `users/{uid}/goals/{id}/contributions/{id}` | amountMinor (positive), direction (add or withdraw), date, note |
+| `users/{uid}/recurring/{id}` | type (income or expense), amountMinor, accountId, categoryId, frequency (weekly, monthly, yearly), startDate, endDate (optional), nextDueDate, reminderDaysBefore, active |
+| `users/{uid}/loans/{id}` | counterparty, kind (lent or borrowed), principalMinor, repaidMinor, accountId, date, dueDate (optional), note, status (open or settled), createdAt |
+
+### Budget periods (D-018)
+
+`periodFor(date, startDay)` in `src/domain/` returns the period's start date, end date and `periodKey` (`YYYY-MM` of the month in which the period ends).
+
+- Start day 1: the calendar month of the date.
+- Start day above 1 and the date's day is on or after the start day: the period starts in the date's month and ends in the next month, so the key is the next month.
+- Start day above 1 and the date's day is before the start day: the period started in the previous month and ends in the date's month, so the key is the date's month.
+
+Queries use a date range on `date`. No period is stored on transactions, so changing `budgetStartDay` regroups history without data changes. `lastAlert.periodKey` is the only stored period value; if the start day changes mid-period, one repeated alert is acceptable.
+
+### Invariants
+
+- **I-1 Account balance.** `balanceMinor` starts at `openingBalanceMinor` and changes by the balance effect of each transaction type, as defined in the type table in PRD section 4.5. It is stored (to avoid reading all transactions) and must change in the same atomic write as the transaction. A transfer changes two balances in one write. Create and delete use `writeBatch` with `increment(delta)`. Edit uses `runTransaction` and applies the difference between old and new values, including a changed account.
+- **I-2 Goal total.** `savedMinor` changes atomically with each contribution, the same way as I-1. Contributions never touch account balances (D-015).
+- **I-3 Budget spent is never stored.** It is computed from transactions in the category for the budget period: expenses minus refunds.
+- **I-4 Recurring idempotency.** Generated transactions use the document id `{ruleId}_{dueDate}`. Catch-up for a rule runs inside `runTransaction`, re-reads the rule, and skips any occurrence that already exists. Advancing `nextDueDate` is part of the same write.
+- **I-5 Archive, don't delete,** accounts and categories that are referenced (FR-021, FR-031).
+- **I-6 Refunds.** `refundedMinor` on the expense changes atomically with each refund. Creating a refund runs in `runTransaction` and checks that `refundedMinor` plus the new amount does not exceed the expense's `amountMinor`. An expense with `refundedMinor` above zero cannot be deleted (FR-048).
+- **I-7 Loans.** The loan principal is a `loan` transaction with document id `{loanId}_principal`, created in the same batch as the loan. `repaidMinor` and `status` change atomically with each repayment inside `runTransaction`, which rejects a repayment larger than the principal minus `repaidMinor`. A loan with repayments cannot be edited or deleted until its repayments are deleted (FR-113).
+
+### Indexes
+
+Composite indexes live in `firebase/firestore.indexes.json`. Expected: `accountId` with `date`, `categoryId` with `date`, and `type` with `date` on transactions. Confirm against the real queries at M3.
+
+## 5. Security rules
+
+Location: `firebase/firestore.rules`, version-controlled and deployed with the Firebase CLI. Rules are the only server-side enforcement (D-001), so they are treated as code and tested on the emulator (NFR-008).
+
+Baseline:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+M1 must tighten this per collection (and each later milestone extends it for new collections and transaction types): enum values (all seven transaction types, loan kind and status), `amountMinor` is an integer greater than zero, required fields present, `createdAt` not changeable, string length limits.
+
+Firebase client config values are not secrets, but they are kept in `.env` (`EXPO_PUBLIC_*`) with a committed `.env.example`. The Google web client id is kept the same way. Service-account keys never enter the repository (NFR-002).
+
+## 6. Key flows
+
+**App launch.** Read auth state. If signed out, go to auth. If signed in without `onboardingComplete`, go to currency selection (FR-010). Otherwise go to the tabs, then run recurring catch-up and budget alert evaluation.
+
+**Google sign-in (FR-002, D-017).** The native module returns an ID token. Exchange it for a Firebase credential with the JS SDK and sign in. This needs the web client id in `.env` and the app's SHA-1 fingerprints registered in Firebase.
+
+**Every write (D-007, FR-100).** Check connectivity first and block with a message if offline. Await the Firestore write with a timeout, because offline the promise never resolves. Show a failure message on timeout and do not assume success.
+
+**Recurring catch-up (FR-071).** On launch and on return to foreground, for each active rule with `nextDueDate` on or before today, create each missed occurrence (I-4) and advance `nextDueDate`. Monthly rules use the last day of shorter months (FR-074). Then reschedule local reminders (FR-072).
+
+**Budget alerts (FR-052, FR-053).** After a transaction is saved, compute spent for the category in the current budget period (expenses minus refunds; all other types excluded), compare against thresholds, and compare with `lastAlert` to avoid repeats. Show an in-app notice and, if permitted, a local notification.
+
+**Balance adjustment (FR-046).** The user enters the real balance. The app computes the difference from the stored `balanceMinor` and creates an adjustment with the matching direction. A zero difference creates nothing.
+
+**Account deletion (FR-005).** Re-authenticate, delete all subcollections in batches from the client, delete the `users/{uid}` document, then delete the Auth user. Firestore has no cascading delete and there are no Cloud Functions.
+
+## 7. Theming
+
+Light and dark token sets in `src/theme/`. Components use tokens only, never raw colors (FR-090).
+
+## 8. Testing
+
+- Jest unit tests for everything in `src/domain/` (money, budget periods, recurrence, budgets, balance effects, refund and loan limits).
+- Firebase emulator tests for `firestore.rules`.
+- Manual Android checklist before each release.

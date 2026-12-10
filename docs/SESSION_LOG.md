@@ -1,0 +1,89 @@
+# Session Log
+
+> **Owns:** history and hand-off between sessions. Newest entry first.
+> **Is not a source of truth.** If this file disagrees with PRD, ARCHITECTURE, DECISIONS or ROADMAP, those files win. Never put requirements or decisions only here.
+
+## Entry template
+
+```
+## Session N — YYYY-MM-DD — short title
+**Goal:**
+**Done:** (reference requirement and decision IDs)
+**Docs changed:** (file and what changed)
+**Decisions made:** (IDs, or "none")
+**Mismatches found:** (docs versus code or docs versus docs, and how they were resolved, or "none")
+**Next:** (the first concrete step for the next session)
+**Blockers / open questions:** (IDs)
+```
+
+---
+
+## Session 5 — 2026-12-10 — Checker script removed
+
+**Goal:** Remove the `check-docs.mjs` script at the owner's request.
+**Done:** The script is no longer part of the project. Earlier entries below that mention it are history only. Its checks are now a written "Docs consistency check" in CLAUDE.md that Claude Code performs by reading the docs.
+**Docs changed:** CLAUDE.md (new section; session steps updated). ARCHITECTURE.md (scripts folder removed from the structure). ROADMAP.md (M0 task reworded). PLAYBOOK.md (all script references replaced).
+**Decisions made:** none.
+**Mismatches found:** none.
+**Next:** Start M0 in ROADMAP.md.
+**Blockers / open questions:** none.
+
+---
+
+## Session 4 — 2026-12-10 — Playbook added
+
+**Goal:** Give the owner a step-by-step guide for running the whole project with Claude Code.
+**Done:** Added `docs/PLAYBOOK.md` with the session routine, copy-paste prompts, and for each milestone the owner-only steps, the prompt, what Claude Code implements and how the owner verifies it.
+**Docs changed:** PLAYBOOK.md created. CLAUDE.md (doc map row; rule to confirm owner steps before a milestone). `scripts/check-docs.mjs` (now also checks that PLAYBOOK has a section for every ROADMAP milestone and validates its ID references).
+**Decisions made:** none.
+**Mismatches found:** none.
+**Next:** Start M0 in ROADMAP.md.
+**Blockers / open questions:** none.
+
+---
+
+## Session 3 — 2026-12-10 — Remaining proposals confirmed
+
+**Goal:** Confirm the five items still marked `P` or `Proposed`.
+**Done:** The owner confirmed FR-014 (default category list), FR-048 and D-025 (refund rules), FR-113 (loan rules) and FR-074 (monthly rules on short months), all as proposed.
+**Docs changed:** PRD (FR-014, FR-048, FR-074, FR-113 changed from `P` to `C`). DECISIONS (D-025 changed to Accepted).
+**Decisions made:** D-025 accepted.
+**Mismatches found:** none.
+**Next:** Start M0 in ROADMAP.md. No requirement is marked `P` and no decision is Proposed.
+**Blockers / open questions:** none.
+
+---
+
+## Session 2 — 2026-12-10 — Bank accounts, category icons and transaction types
+
+**Goal:** Clarify bank accounts, category icons and transaction types, then update the docs.
+**Done:** Owner chose: no extra bank-account features, built-in icon set with colors, default categories Interest and Bank charges, and three extra transaction types (adjustment, refund, loans and debts).
+**Docs changed:** PRD (FR-014, FR-032, FR-045 to FR-048 and the transaction type table, section 4.11 with FR-110 to FR-114; FR-030, FR-041 to FR-043, FR-051, FR-080, FR-081 reworded). DECISIONS (D-021 to D-025 added). ARCHITECTURE (seven transaction types, loans collection, icon and color fields, invariants I-1, I-3, I-6, I-7, balance adjustment flow). ROADMAP (new milestones M4 and M5; old M4 to M8 renumbered to M6 to M10; traceability rows added). Milestone references renumbered in every doc.
+**Decisions made:** D-021 to D-024 accepted. D-025 (refund period rule) is Proposed.
+**Mismatches found:** none.
+**Next:** Start M0 in ROADMAP.md. The owner still needs to confirm FR-014 (default category list), FR-048 and FR-113 (refund and loan rules), FR-074 and D-025; all are marked `P` or `Proposed`.
+**Blockers / open questions:** none.
+
+---
+
+## Session 1 — 2026-12-10 — Open questions resolved
+
+**Goal:** Resolve every open question and confirm every proposal, then bring all docs in line.
+**Done:** OQ-001 to OQ-007 answered and recorded as D-014 to D-020. D-009 to D-013 accepted. All PRD requirements previously marked `P` are now `C`.
+**Docs changed:** PRD (transfers FR-044 and budget start day FR-013 added; "month" changed to "budget period" in FR-042, FR-043, FR-050 to FR-054, FR-080 to FR-082 and NFR-004; open questions marked resolved). DECISIONS (D-009 to D-013 Accepted; D-014 to D-020 added). ARCHITECTURE (monthKey removed, transfers and budget periods added, Google sign-in flow, charts). ROADMAP (tasks updated; traceability rows for FR-013, FR-044, FR-074). CLAUDE.md (pointers updated).
+**Decisions made:** D-014 to D-020, and acceptance of D-009 to D-013.
+**Mismatches found:** none.
+**Next:** Start M0 in ROADMAP.md. First task after the project is created: create the Firebase project and record its id in ARCHITECTURE.md.
+**Blockers / open questions:** FR-074 (monthly rules on short months) is new and marked `P`; the owner has not confirmed it yet. No open questions remain.
+
+---
+
+## Session 0 — 2026-12-10 — Requirements discussion
+
+**Goal:** Agree scope and tech direction, and create the documentation set.
+**Done:** Requirements gathered in a chat conversation (not Claude Code). Documentation set created: CLAUDE.md, PRD, ARCHITECTURE, DECISIONS, ROADMAP, this log, and `scripts/check-docs.mjs`. No application code exists yet.
+**Docs changed:** All files created.
+**Decisions made:** D-001 to D-008 accepted by the owner. D-009 to D-013 are proposals awaiting confirmation. Requirements marked `P` in the PRD are proposals awaiting confirmation.
+**Mismatches found:** none.
+**Next:** The owner reviews the `P` items and the Proposed decisions, and answers OQ-005. Then start M0 in ROADMAP.md.
+**Blockers / open questions:** OQ-005 blocks M0. OQ-001 to OQ-007 are otherwise open.
