@@ -179,6 +179,8 @@ tell me the exact commands to run the emulator tests and to deploy the rules.
 
 **Before you start (owner):** nothing new. Decide whether you want to adjust any default category before it is seeded; the list is FR-014.
 
+**Before you test (owner):** this milestone changes `firebase/firestore.rules` (the `defaultCategoriesSeeded` flag and category rules). Review the diff, then deploy with `firebase deploy --only firestore:rules,firestore:indexes` before opening the app, or the default categories cannot be created.
+
 **Prompt for Claude Code**
 
 ```text

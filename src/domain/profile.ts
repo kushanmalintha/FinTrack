@@ -14,8 +14,14 @@ export type UserProfileData = {
   onboardingComplete: boolean;
 };
 
-/** A profile as read back from Firestore. `createdAt` is null until the server confirms the write. */
-export type UserProfile = UserProfileData & { createdAt: Date | null };
+/**
+ * A profile as read back from Firestore. `createdAt` is null until the server confirms the write.
+ * `defaultCategoriesSeeded` is false until the default categories have been created (FR-014).
+ */
+export type UserProfile = UserProfileData & {
+  defaultCategoriesSeeded: boolean;
+  createdAt: Date | null;
+};
 
 /**
  * Builds the profile written when onboarding finishes (FR-010).

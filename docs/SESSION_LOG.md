@@ -18,6 +18,18 @@
 
 ---
 
+## Session 9 — 2026-12-11 — M2 accounts and categories
+
+**Goal:** Build M2: default categories, accounts and categories CRUD with archive, balances and total, icon and colour pickers.
+**Done:** Default categories (FR-011, FR-014) created once by a transaction guarded by a new `defaultCategoriesSeeded` flag. Accounts: create, edit, archive, restore, delete when unused, current balance and total of non-archived accounts (FR-020, FR-021, FR-022). Categories: create, edit, archive, restore, delete when unused, icon picker from a curated MaterialCommunityIcons list and a colour picker (FR-030, FR-031, FR-032, D-021). Rules extended and tested. On branch `m2-accounts-categories`. `npm test` (126), `npm run test:rules` (105), typecheck, lint, `expo-doctor` and an Android bundle pass. The owner deployed the rules and verified the flows on a phone; the eight requirement rows are `Done`.
+**Docs changed:** ARCHITECTURE.md (data model flag, libraries, `(tabs)` structure, seeding and archive flows). ROADMAP.md (M2 tasks ticked, eight rows In progress). PLAYBOOK.md (M2 rules-deploy step).
+**Decisions made:** none (the seeding flag and rules hardening follow the approved plan; no earlier decision is changed).
+**Mismatches found:** `@expo/vector-icons` needs `expo-font`, which M0 had removed; it is installed again. In-use checks for accounts and categories query `transactions`, which does not exist until M3, so delete is currently always offered for unused items; M3, M5, M6 and M8 must keep those checks complete as they add references (noted in ARCHITECTURE.md). Prettier now uses `endOfLine: auto` so it stops rewriting line endings on Windows.
+**Next:** Plan M3 (transactions), the riskiest milestone: confirm its owner steps in `docs/PLAYBOOK.md` first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 8 — 2026-12-11 — M1 auth and onboarding
 
 **Goal:** Build M1: email/password auth, currency onboarding, write guard and offline banner, Firestore rules with emulator tests.

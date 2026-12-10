@@ -18,6 +18,7 @@ function toProfile(data: DocumentData): UserProfile {
     budgetStartDay: data.budgetStartDay,
     themePreference: data.themePreference as ThemePreference,
     onboardingComplete: data.onboardingComplete,
+    defaultCategoriesSeeded: data.defaultCategoriesSeeded === true,
     createdAt: createdAt && typeof createdAt.toDate === 'function' ? createdAt.toDate() : null,
   };
 }

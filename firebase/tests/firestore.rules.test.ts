@@ -12,8 +12,10 @@ import {
   setDoc,
   setLogLevel,
   Timestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { readFileSync } from 'fs';
+import { DEFAULT_CATEGORIES } from '../../src/domain/default-categories';
 import { resolve } from 'path';
 
 // Denied writes are expected in these tests; keep the SDK from logging each one.
@@ -263,6 +265,47 @@ describe('profile validation', () => {
     const next = { ...plain(profile()), createdAt: Timestamp.fromDate(new Date('2020-01-01')) };
     await assertFails(setDoc(doc(alice(), `users/${ALICE}`), next));
   });
+
+  it('rejects a defaultCategoriesSeeded flag that is not a boolean', async () => {
+    await assertFails(create(profile({ defaultCategoriesSeeded: 'yes' })));
+  });
+
+  it('lets the flag be set to true and never back to false', async () => {
+    await seed(`users/${ALICE}`, plain(profile()));
+    const ref = doc(alice(), `users/${ALICE}`);
+    await assertSucceeds(setDoc(ref, { ...plain(profile()), defaultCategoriesSeeded: true }));
+    await assertFails(setDoc(ref, { ...plain(profile()), defaultCategoriesSeeded: false }));
+    await assertFails(setDoc(ref, plain(profile())));
+  });
+});
+
+describe('default category seeding (FR-014)', () => {
+  it('lets the owner create all default categories and set the flag in one batch', async () => {
+    await seed(`users/${ALICE}`, plain(profile()));
+    const firestore = alice();
+    const batch = writeBatch(firestore);
+    for (const c of DEFAULT_CATEGORIES) {
+      batch.set(doc(firestore, path(ALICE, 'categories').replace('doc1', c.id)), {
+        name: c.name,
+        kind: c.kind,
+        icon: c.icon,
+        color: c.color,
+        archived: false,
+        isDefault: true,
+      });
+    }
+    batch.update(doc(firestore, `users/${ALICE}`), { defaultCategoriesSeeded: true });
+    await assertSucceeds(batch.commit());
+    expect(DEFAULT_CATEGORIES).toHaveLength(19);
+  });
+
+  it('denies another user seeding someone else’s categories', async () => {
+    await seed(`users/${ALICE}`, plain(profile()));
+    const firestore = bob();
+    const batch = writeBatch(firestore);
+    batch.update(doc(firestore, `users/${ALICE}`), { defaultCategoriesSeeded: true });
+    await assertFails(batch.commit());
+  });
 });
 
 // ---------- accounts and categories ----------
@@ -304,6 +347,37 @@ describe('categories', () => {
     ['isDefault not a boolean', { isDefault: 1 }],
   ])('rejects %s', async (_name, over) => {
     await assertFails(create(over));
+  });
+
+  it('allows renaming and changing the icon and colour', async () => {
+    await seed(path(ALICE, 'categories'), category());
+    await assertSucceeds(
+      setDoc(
+        doc(alice(), path(ALICE, 'categories')),
+        category({ name: 'Food', icon: 'pizza', color: 'orange' }),
+      ),
+    );
+  });
+
+  it('allows archiving', async () => {
+    await seed(path(ALICE, 'categories'), category());
+    await assertSucceeds(
+      setDoc(doc(alice(), path(ALICE, 'categories')), category({ archived: true })),
+    );
+  });
+
+  it('rejects changing the kind of an existing category', async () => {
+    await seed(path(ALICE, 'categories'), category());
+    await assertFails(
+      setDoc(doc(alice(), path(ALICE, 'categories')), category({ kind: 'income' })),
+    );
+  });
+
+  it('rejects changing isDefault on an existing category', async () => {
+    await seed(path(ALICE, 'categories'), category());
+    await assertFails(
+      setDoc(doc(alice(), path(ALICE, 'categories')), category({ isDefault: false })),
+    );
   });
 });
 

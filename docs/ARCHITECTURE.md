@@ -60,6 +60,13 @@ Libraries added at M1:
 | `@firebase/rules-unit-testing` | 6.0.0 | Dev. Rules tests; version 6 is the one that supports `firebase` 13. |
 | `@babel/preset-env`, `@babel/preset-typescript`, `@types/node` | dev | Used only by `jest.rules.config.js` and the rules test. |
 
+Libraries added at M2:
+
+| Package | Version | Notes |
+|---|---|---|
+| `@expo/vector-icons` | ^15.1.1 | MaterialCommunityIcons only (D-021). Bundled with Expo Go. |
+| `expo-font` | ~58.0.12 | Required peer dependency of `@expo/vector-icons` (`expo-doctor` fails without it). |
+
 Tests: `npm test` runs the React Native Jest suite (everything except `firebase/`). `npm run test:rules` starts the Firestore emulator and runs `firebase/tests/` in Node. It needs Java. `typedRoutes` is off so `npm run typecheck` does not depend on generated files.
 
 ## 3. Project structure
@@ -68,7 +75,7 @@ Tests: `npm test` runs the React Native Jest suite (everything except `firebase/
 app/                  Expo Router routes. Thin: no business logic.
   (auth)/             sign-in, sign-up, reset-password
   (onboarding)/       currency selection
-  (tabs)/             home, transactions, budgets, goals, reports
+  (tabs)/             home, transactions, budgets, goals, reports. At M2 it is a stack with home, accounts/new, accounts/[id], categories/index, categories/new and categories/[id]; the tab bar arrives in M3 and later. Its layout mounts one shared listener for accounts and one for categories, and seeds the default categories.
 src/
   domain/             Pure TypeScript: money, budget periods, recurrence dates, budget math, default categories, types. Unit-tested.
   data/               Firebase init, Firestore converters, repository functions (D-012)
@@ -88,7 +95,7 @@ All data is under `users/{uid}`. Field names are camelCase. Amounts are integers
 
 | Path | Fields |
 |---|---|
-| `users/{uid}` | displayName, currency (ISO 4217), currencyExponent, budgetStartDay (1 to 28, default 1), themePreference (system, light or dark), onboardingComplete, createdAt |
+| `users/{uid}` | displayName, currency (ISO 4217), currencyExponent, budgetStartDay (1 to 28, default 1), themePreference (system, light or dark), onboardingComplete, createdAt, defaultCategoriesSeeded (optional boolean, set once the default categories exist; it can never go back to false) |
 | `users/{uid}/accounts/{id}` | name, type (cash, bank, card, ewallet), openingBalanceMinor, balanceMinor, archived, createdAt |
 | `users/{uid}/categories/{id}` | name, kind (income or expense), icon (icon key, D-021), color (theme palette key, so it adapts to dark mode), archived, isDefault |
 | `users/{uid}/transactions/{id}` | type (income, expense, transfer, adjustment, refund, loan or loanRepayment), amountMinor, accountId, date, note, createdAt, updatedAt. By type: income and expense have categoryId, and optionally recurringRuleId. Expense also has refundedMinor. Transfer has toAccountId. Adjustment has direction (increase or decrease). Refund has refundOfId and the original expense's categoryId. Loan and loanRepayment have loanId. |
@@ -145,6 +152,10 @@ Firebase client config values are not secrets, but they are kept in `.env` (`EXP
 **App launch.** Read auth state. If signed out, go to auth. If signed in and the `users/{uid}` document does not exist yet, go to currency selection (FR-010). Otherwise go to the tabs, then run recurring catch-up and budget alert evaluation. The profile document is created when the currency is chosen, not at sign-up, with `onboardingComplete` set to true, so "no document" means onboarding is not finished. The profile listener ignores a document the server has not yet confirmed, so a rejected write never lets the user into the app. Routing uses `Stack.Protected` groups in `app/_layout.tsx`.
 
 **Every write (D-007, FR-100).** Check connectivity first and block with a message if offline. Await the Firestore write with a timeout, because offline the promise never resolves. Show a failure message on timeout and do not assume success. Implemented by `guardedWrite` in `src/lib/write-guard.ts` (10 second default timeout), which `src/data/write.ts` applies to every Firestore write. Sign-in, sign-up and password reset check connectivity too. `OfflineBanner` shows while the device is offline. After a timeout the write may still reach the server, so the outcome is unknown and the screen must re-read.
+
+**Default categories (FR-014).** When the profile is ready and `defaultCategoriesSeeded` is not true, `ensureDefaultCategories` (`src/data/categories.ts`) runs one Firestore transaction: it re-reads the profile, and if the flag is still unset it writes the 19 categories from `src/domain/default-categories.ts` under fixed ids (`default-...`) and sets the flag. Nothing is written if it is interrupted, and a second run sees the flag and does nothing, so it is safe to repeat and it also covers accounts created before M2. It runs at most once per launch.
+
+**Archive or delete (I-5, FR-021, FR-031).** Before offering Delete, the app checks for a transaction that uses the account (as source or transfer target) or the category (`isAccountInUse`, `isCategoryInUse`, one-document queries). In use means archive only. A failed check counts as in use. M5, M6 and M8 add loans, budgets and recurring rules to these checks. Editing an account's opening balance changes `balanceMinor` by the same difference in one transaction (I-1). A category's kind cannot change after it is created (enforced by the rules).
 
 **Recurring catch-up (FR-071).** On launch and on return to foreground, for each active rule with `nextDueDate` on or before today, create each missed occurrence (I-4) and advance `nextDueDate`. Monthly rules use the last day of shorter months (FR-074). Then reschedule local reminders (FR-072).
 

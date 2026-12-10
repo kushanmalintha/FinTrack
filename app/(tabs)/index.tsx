@@ -1,21 +1,114 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { CenteredMessage } from '@/components/CenteredMessage';
+import { PlainIcon } from '@/components/CategoryIcon';
+import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
+import { accountTypeLabel, activeAccounts, totalBalance } from '@/domain/accounts';
+import { ACCOUNT_TYPE_ICONS } from '@/domain/category-icons';
+import { formatMinor } from '@/domain/money';
+import { useAccounts } from '@/features/accounts/accounts-context';
 import { signOut } from '@/features/auth/actions';
 import { useProfile } from '@/features/auth/profile-context';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function HomeScreen() {
+  const router = useRouter();
+  const { colors } = useTheme();
   const profile = useProfile();
-  const name = profile.status === 'ready' ? profile.profile.displayName : '';
-  const currency = profile.status === 'ready' ? profile.profile.currency : '';
+  const { status, accounts, retry } = useAccounts();
+  const [showArchived, setShowArchived] = useState(false);
+
+  if (profile.status !== 'ready') return <CenteredMessage loading />;
+  const { currency, displayName } = profile.profile;
+
+  if (status === 'loading' || status === 'idle') return <CenteredMessage loading />;
+  if (status === 'error') {
+    return (
+      <CenteredMessage title="Could not load your accounts" message="Check your connection.">
+        <Button title="Try again" onPress={retry} />
+      </CenteredMessage>
+    );
+  }
+
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  const active = activeAccounts(accounts).sort(byName);
+  const archived = accounts.filter((a) => a.archived).sort(byName);
+
+  const row = (account: (typeof accounts)[number]) => (
+    <ListRow
+      key={account.id}
+      title={account.name}
+      subtitle={`${accountTypeLabel(account.type)}${account.archived ? ' · Archived' : ''}`}
+      left={<PlainIcon name={ACCOUNT_TYPE_ICONS[account.type]} tone="textSecondary" />}
+      right={formatMinor(account.balanceMinor, currency)}
+      muted={account.archived}
+      onPress={() => router.push(`/accounts/${account.id}`)}
+      accessibilityHint="Opens the account to edit it"
+    />
+  );
 
   return (
     <Screen>
-      <AppText variant="title">{name ? `Hello, ${name}` : 'Hello'}</AppText>
-      <AppText tone="secondary">
-        Your currency is {currency}. Accounts, transactions and budgets are coming next.
-      </AppText>
-      <Button title="Sign out" variant="secondary" onPress={() => void signOut()} />
+      <AppText variant="title">{`Hello, ${displayName}`}</AppText>
+
+      <View
+        accessible
+        accessibilityLabel={`Total balance ${formatMinor(totalBalance(accounts), currency)}`}
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: radius.lg,
+          padding: spacing.xl,
+          gap: spacing.xs,
+        }}
+      >
+        <AppText tone="secondary">Total balance</AppText>
+        <AppText variant="display">{formatMinor(totalBalance(accounts), currency)}</AppText>
+        <AppText variant="caption" tone="secondary">
+          Across {active.length} {active.length === 1 ? 'account' : 'accounts'}
+        </AppText>
+      </View>
+
+      <View style={{ gap: spacing.sm }}>
+        <AppText variant="subtitle" bold>
+          Accounts
+        </AppText>
+        {active.length === 0 ? (
+          <AppText tone="secondary">
+            You have no accounts yet. Add one to start tracking your money.
+          </AppText>
+        ) : (
+          active.map(row)
+        )}
+      </View>
+
+      <Button title="Add account" onPress={() => router.push('/accounts/new')} />
+
+      {archived.length > 0 ? (
+        <View style={{ gap: spacing.sm }}>
+          <Button
+            title={
+              showArchived
+                ? 'Hide archived accounts'
+                : `Show archived accounts (${archived.length})`
+            }
+            variant="text"
+            onPress={() => setShowArchived((v) => !v)}
+          />
+          {showArchived ? archived.map(row) : null}
+        </View>
+      ) : null}
+
+      <Button
+        title="Manage categories"
+        variant="secondary"
+        onPress={() => router.push('/categories')}
+      />
+      <Button title="Sign out" variant="text" onPress={() => void signOut()} />
     </Screen>
   );
 }

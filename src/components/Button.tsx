@@ -10,9 +10,18 @@ type Props = {
   variant?: 'primary' | 'secondary' | 'text';
   loading?: boolean;
   disabled?: boolean;
+  /** Override the label colour, for example a theme `danger` colour for a delete button. */
+  textColor?: string;
 };
 
-export function Button({ title, onPress, variant = 'primary', loading, disabled }: Props) {
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  loading,
+  disabled,
+  textColor: textColorOverride,
+}: Props) {
   const { colors } = useTheme();
   const inactive = disabled || loading;
   const background =
@@ -21,7 +30,8 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled 
       : variant === 'secondary'
         ? colors.surface
         : 'transparent';
-  const textColor = variant === 'primary' ? colors.onPrimary : colors.primary;
+  const textColor =
+    textColorOverride ?? (variant === 'primary' ? colors.onPrimary : colors.primary);
 
   return (
     <Pressable

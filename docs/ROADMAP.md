@@ -31,9 +31,9 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M2 — Accounts and categories
 
-- [ ] Default categories with icons and colors created on first sign-in (FR-014)
-- [ ] Accounts CRUD with balances and archive
-- [ ] Categories CRUD with archive, and an icon and color picker (D-021)
+- [x] Default categories with icons and colors created on first sign-in (FR-014)
+- [x] Accounts CRUD with balances and archive
+- [x] Categories CRUD with archive, and an icon and color picker (D-021)
 
 ## M3 — Transactions
 
@@ -101,16 +101,16 @@ Every requirement in the PRD must have exactly one row here.
 | FR-004 | M1 | Done |
 | FR-005 | M10 | Todo |
 | FR-010 | M1 | Done |
-| FR-011 | M2 | Todo |
+| FR-011 | M2 | Done |
 | FR-012 | M3 | Todo |
 | FR-013 | M3 | Todo |
-| FR-014 | M2 | Todo |
-| FR-020 | M2 | Todo |
-| FR-021 | M2 | Todo |
-| FR-022 | M2 | Todo |
-| FR-030 | M2 | Todo |
-| FR-031 | M2 | Todo |
-| FR-032 | M2 | Todo |
+| FR-014 | M2 | Done |
+| FR-020 | M2 | Done |
+| FR-021 | M2 | Done |
+| FR-022 | M2 | Done |
+| FR-030 | M2 | Done |
+| FR-031 | M2 | Done |
+| FR-032 | M2 | Done |
 | FR-040 | M3 | Todo |
 | FR-041 | M3 | Todo |
 | FR-042 | M3 | Todo |

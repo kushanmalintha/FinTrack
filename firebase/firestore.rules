@@ -53,7 +53,7 @@ service cloud.firestore {
     function validProfile(d) {
       return d.keys().hasOnly([
                'displayName', 'currency', 'currencyExponent', 'budgetStartDay',
-               'themePreference', 'onboardingComplete', 'createdAt'
+               'themePreference', 'onboardingComplete', 'createdAt', 'defaultCategoriesSeeded'
              ])
              && d.keys().hasAll([
                'displayName', 'currency', 'currencyExponent', 'budgetStartDay',
@@ -64,13 +64,22 @@ service cloud.firestore {
              && d.currencyExponent in [0, 2, 3]
              && d.budgetStartDay is int && d.budgetStartDay >= 1 && d.budgetStartDay <= 28
              && d.themePreference in ['system', 'light', 'dark']
-             && d.onboardingComplete is bool;
+             && d.onboardingComplete is bool
+             && d.get('defaultCategoriesSeeded', false) is bool;
+    }
+
+    // Once the default categories exist (FR-014) the flag cannot go back to false, so they are
+    // never created a second time.
+    function seededFlagNotCleared() {
+      return resource.data.get('defaultCategoriesSeeded', false) == false
+             || next().get('defaultCategoriesSeeded', false) == true;
     }
 
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && validProfile(next()) && createdAtIsNow();
-      allow update: if isOwner(uid) && validProfile(next()) && createdAtUnchanged();
+      allow update: if isOwner(uid) && validProfile(next()) && createdAtUnchanged()
+                       && seededFlagNotCleared();
       allow delete: if isOwner(uid);
 
       // ---------- accounts ----------
@@ -111,7 +120,11 @@ service cloud.firestore {
 
       match /categories/{categoryId} {
         allow read: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validCategory(next());
+        allow create: if isOwner(uid) && validCategory(next());
+        // The kind cannot change: it would move history between income and spending reports.
+        allow update: if isOwner(uid) && validCategory(next())
+                         && next().kind == resource.data.kind
+                         && next().isDefault == resource.data.isDefault;
         allow delete: if isOwner(uid);
       }
 

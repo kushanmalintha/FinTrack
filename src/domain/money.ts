@@ -58,6 +58,34 @@ export function parseAmountToMinor(input: string, currencyCode: string): number 
   return isMinor(minor) ? minor : null;
 }
 
+/**
+ * Like parseAmountToMinor but accepts one leading minus, for balances that can be negative
+ * (for example a card in debt). "-0" is returned as 0.
+ */
+export function parseSignedAmountToMinor(input: string, currencyCode: string): number | null {
+  const text = input.trim();
+  if (!text.startsWith('-')) {
+    return parseAmountToMinor(text, currencyCode);
+  }
+  const magnitude = parseAmountToMinor(text.slice(1), currencyCode);
+  if (magnitude === null) return null;
+  return magnitude === 0 ? 0 : -magnitude;
+}
+
+/**
+ * Minor units as plain editable text, for example 125050 becomes "1250.50" (LKR). Integer
+ * arithmetic only, so it round-trips exactly with parseSignedAmountToMinor.
+ */
+export function minorToInputText(minor: number, currencyCode: string): string {
+  assertMinor(minor);
+  const exponent = getExponent(currencyCode);
+  const sign = minor < 0 ? '-' : '';
+  const digits = String(Math.abs(minor));
+  if (exponent === 0) return sign + digits;
+  const padded = digits.padStart(exponent + 1, '0');
+  return `${sign}${padded.slice(0, -exponent)}.${padded.slice(-exponent)}`;
+}
+
 /** Formats minor units for display in the given currency and locale (device locale by default). */
 export function formatMinor(minor: number, currencyCode: string, locale?: string): string {
   assertMinor(minor);
