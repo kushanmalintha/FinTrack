@@ -1,0 +1,491 @@
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  setLogLevel,
+  Timestamp,
+} from 'firebase/firestore';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
+// Denied writes are expected in these tests; keep the SDK from logging each one.
+setLogLevel('error');
+
+let env: RulesTestEnvironment;
+
+const ALICE = 'alice';
+const BOB = 'bob';
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'fintrack-rules-test',
+    firestore: {
+      host: '127.0.0.1',
+      port: 8080,
+      rules: readFileSync(resolve(__dirname, '../firestore.rules'), 'utf8'),
+    },
+  });
+});
+
+afterAll(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+});
+
+const alice = () => env.authenticatedContext(ALICE).firestore();
+const bob = () => env.authenticatedContext(BOB).firestore();
+const anon = () => env.unauthenticatedContext().firestore();
+
+const today = () => Timestamp.fromDate(new Date('2026-12-10T00:00:00Z'));
+
+// ---------- Valid document builders (one per collection) ----------
+
+const profile = (over: Record<string, unknown> = {}) => ({
+  displayName: 'Alice',
+  currency: 'LKR',
+  currencyExponent: 2,
+  budgetStartDay: 1,
+  themePreference: 'system',
+  onboardingComplete: true,
+  createdAt: serverTimestamp(),
+  ...over,
+});
+
+const account = (over: Record<string, unknown> = {}) => ({
+  name: 'Wallet',
+  type: 'cash',
+  openingBalanceMinor: 10000,
+  balanceMinor: 10000,
+  archived: false,
+  createdAt: serverTimestamp(),
+  ...over,
+});
+
+const category = (over: Record<string, unknown> = {}) => ({
+  name: 'Groceries',
+  kind: 'expense',
+  icon: 'cart',
+  color: 'green',
+  archived: false,
+  isDefault: true,
+  ...over,
+});
+
+const txBase = (type: string) => ({
+  type,
+  amountMinor: 2500,
+  accountId: 'acc1',
+  date: today(),
+  note: '',
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+});
+
+const transactions: Record<string, Record<string, unknown>> = {
+  income: { ...txBase('income'), categoryId: 'cat1' },
+  expense: { ...txBase('expense'), categoryId: 'cat1', refundedMinor: 0 },
+  transfer: { ...txBase('transfer'), toAccountId: 'acc2' },
+  adjustment: { ...txBase('adjustment'), direction: 'increase' },
+  refund: { ...txBase('refund'), refundOfId: 'tx1', categoryId: 'cat1' },
+  loan: { ...txBase('loan'), loanId: 'loan1' },
+  loanRepayment: { ...txBase('loanRepayment'), loanId: 'loan1' },
+};
+
+const budget = (over: Record<string, unknown> = {}) => ({
+  categoryId: 'cat1',
+  limitMinor: 50000,
+  ...over,
+});
+
+const goal = (over: Record<string, unknown> = {}) => ({
+  name: 'Laptop',
+  targetMinor: 300000,
+  savedMinor: 0,
+  ...over,
+});
+
+const contribution = (over: Record<string, unknown> = {}) => ({
+  amountMinor: 1000,
+  direction: 'add',
+  date: today(),
+  note: '',
+  ...over,
+});
+
+const recurring = (over: Record<string, unknown> = {}) => ({
+  type: 'expense',
+  amountMinor: 9900,
+  accountId: 'acc1',
+  categoryId: 'cat1',
+  frequency: 'monthly',
+  startDate: today(),
+  nextDueDate: today(),
+  reminderDaysBefore: 2,
+  active: true,
+  ...over,
+});
+
+const loan = (over: Record<string, unknown> = {}) => ({
+  counterparty: 'Sam',
+  kind: 'lent',
+  principalMinor: 20000,
+  repaidMinor: 0,
+  accountId: 'acc1',
+  date: today(),
+  note: '',
+  status: 'open',
+  createdAt: serverTimestamp(),
+  ...over,
+});
+
+/** Every collection under users/{uid} with a valid sample document. */
+const collections: Array<[string, () => Record<string, unknown>]> = [
+  ['accounts', account],
+  ['categories', category],
+  ['transactions', () => transactions.income],
+  ['budgets', budget],
+  ['goals', goal],
+  ['goals/g1/contributions', contribution],
+  ['recurring', recurring],
+  ['loans', loan],
+];
+
+const path = (uid: string, collection: string) => `users/${uid}/${collection}/doc1`;
+
+/** Writes a document with rules disabled, to set up update and delete tests. */
+async function seed(docPath: string, data: Record<string, unknown>) {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), docPath), data);
+  });
+}
+
+const plain = (data: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(data).map(([k, v]) => [k, k === 'createdAt' || k === 'updatedAt' ? today() : v]),
+  );
+
+// ---------- Access control ----------
+
+describe('access control', () => {
+  it('lets a user create and read their own profile', async () => {
+    const ref = doc(alice(), `users/${ALICE}`);
+    await assertSucceeds(setDoc(ref, profile()));
+    await assertSucceeds(getDoc(ref));
+  });
+
+  it('denies another user reading or writing a profile', async () => {
+    await seed(`users/${ALICE}`, plain(profile()));
+    await assertFails(getDoc(doc(bob(), `users/${ALICE}`)));
+    await assertFails(setDoc(doc(bob(), `users/${ALICE}`), profile()));
+  });
+
+  it('denies a signed-out user everything', async () => {
+    await seed(`users/${ALICE}`, plain(profile()));
+    await assertFails(getDoc(doc(anon(), `users/${ALICE}`)));
+    await assertFails(setDoc(doc(anon(), `users/${ALICE}`), profile()));
+  });
+
+  it.each(collections)('lets the owner write and read %s', async (collection, build) => {
+    const ref = doc(alice(), path(ALICE, collection));
+    await assertSucceeds(setDoc(ref, build()));
+    await assertSucceeds(getDoc(ref));
+  });
+
+  it.each(collections)(
+    'denies another user and signed-out access to %s',
+    async (collection, build) => {
+      await seed(path(ALICE, collection), plain(build()));
+      await assertFails(getDoc(doc(bob(), path(ALICE, collection))));
+      await assertFails(setDoc(doc(bob(), path(ALICE, collection)), build()));
+      await assertFails(getDoc(doc(anon(), path(ALICE, collection))));
+      await assertFails(setDoc(doc(anon(), path(ALICE, collection)), build()));
+    },
+  );
+
+  it('lets the owner delete their own documents but not anyone else’s', async () => {
+    await seed(path(ALICE, 'accounts'), plain(account()));
+    await assertFails(deleteDoc(doc(bob(), path(ALICE, 'accounts'))));
+    await assertSucceeds(deleteDoc(doc(alice(), path(ALICE, 'accounts'))));
+  });
+
+  it('denies every path that is not under users/{uid}', async () => {
+    await assertFails(setDoc(doc(alice(), 'other/doc1'), { a: 1 }));
+    await assertFails(getDoc(doc(alice(), 'other/doc1')));
+    await assertFails(setDoc(doc(alice(), `users/${ALICE}/unknown/doc1`), { a: 1 }));
+  });
+});
+
+// ---------- users/{uid} validation ----------
+
+describe('profile validation', () => {
+  const create = (data: Record<string, unknown>) => setDoc(doc(alice(), `users/${ALICE}`), data);
+
+  it.each([
+    ['currency not 3 letters', { currency: 'US' }],
+    ['currencyExponent 1', { currencyExponent: 1 }],
+    ['budgetStartDay 0', { budgetStartDay: 0 }],
+    ['budgetStartDay 29', { budgetStartDay: 29 }],
+    ['budgetStartDay not an integer', { budgetStartDay: 1.5 }],
+    ['unknown themePreference', { themePreference: 'blue' }],
+    ['empty displayName', { displayName: '' }],
+    ['displayName over 50 characters', { displayName: 'x'.repeat(51) }],
+    ['onboardingComplete not a boolean', { onboardingComplete: 'yes' }],
+    ['extra field', { isAdmin: true }],
+    ['client-set createdAt', { createdAt: today() }],
+  ])('rejects %s', async (_name, over) => {
+    await assertFails(create(profile(over)));
+  });
+
+  it('rejects a missing field', async () => {
+    const { displayName: _omit, ...rest } = profile();
+    await assertFails(create(rest));
+  });
+
+  it('allows a valid update that keeps createdAt', async () => {
+    await seed(`users/${ALICE}`, plain(profile()));
+    const next = { ...plain(profile()), budgetStartDay: 15, themePreference: 'dark' };
+    await assertSucceeds(setDoc(doc(alice(), `users/${ALICE}`), next));
+  });
+
+  it('rejects an update that changes createdAt', async () => {
+    await seed(`users/${ALICE}`, plain(profile()));
+    const next = { ...plain(profile()), createdAt: Timestamp.fromDate(new Date('2020-01-01')) };
+    await assertFails(setDoc(doc(alice(), `users/${ALICE}`), next));
+  });
+});
+
+// ---------- accounts and categories ----------
+
+describe('accounts', () => {
+  const create = (over: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'accounts')), account(over));
+
+  it.each([
+    ['unknown type', { type: 'crypto' }],
+    ['empty name', { name: '' }],
+    ['float balance', { balanceMinor: 10.5 }],
+    ['string balance', { balanceMinor: '100' }],
+    ['archived not a boolean', { archived: 'no' }],
+    ['extra field', { extra: 1 }],
+  ])('rejects %s', async (_name, over) => {
+    await assertFails(create(over));
+  });
+
+  it('allows a negative balance (a card in debt)', async () => {
+    await assertSucceeds(create({ balanceMinor: -5000, type: 'card' }));
+  });
+
+  it('rejects changing createdAt', async () => {
+    await seed(path(ALICE, 'accounts'), plain(account()));
+    const next = { ...plain(account()), createdAt: Timestamp.fromDate(new Date('2020-01-01')) };
+    await assertFails(setDoc(doc(alice(), path(ALICE, 'accounts')), next));
+  });
+});
+
+describe('categories', () => {
+  const create = (over: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'categories')), category(over));
+
+  it.each([
+    ['unknown kind', { kind: 'transfer' }],
+    ['missing icon', { icon: '' }],
+    ['name over 40 characters', { name: 'x'.repeat(41) }],
+    ['isDefault not a boolean', { isDefault: 1 }],
+  ])('rejects %s', async (_name, over) => {
+    await assertFails(create(over));
+  });
+});
+
+// ---------- transactions ----------
+
+describe('transactions', () => {
+  const create = (data: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'transactions')), data);
+
+  it.each(Object.keys(transactions))('allows a valid %s', async (type) => {
+    await assertSucceeds(create(transactions[type]));
+  });
+
+  it('allows an income generated by a recurring rule', async () => {
+    await assertSucceeds(create({ ...transactions.income, recurringRuleId: 'r1' }));
+  });
+
+  it('allows an expense generated by a recurring rule', async () => {
+    await assertSucceeds(create({ ...transactions.expense, recurringRuleId: 'r1' }));
+  });
+
+  it('rejects an invalid recurringRuleId', async () => {
+    await assertFails(create({ ...transactions.income, recurringRuleId: '' }));
+    await assertFails(create({ ...transactions.expense, recurringRuleId: 42 }));
+  });
+
+  it('rejects an unknown type', async () => {
+    await assertFails(create({ ...txBase('gift'), categoryId: 'cat1' }));
+  });
+
+  it.each([
+    ['zero', 0],
+    ['negative', -5],
+    ['a float', 1.5],
+    ['a string', '25'],
+  ])('rejects an amount that is %s', async (_name, amountMinor) => {
+    await assertFails(create({ ...transactions.expense, amountMinor }));
+  });
+
+  it('rejects a missing required field', async () => {
+    const { categoryId: _omit, ...rest } = transactions.income;
+    await assertFails(create(rest));
+  });
+
+  it('rejects a field that belongs to another type', async () => {
+    await assertFails(create({ ...transactions.income, toAccountId: 'acc2' }));
+    await assertFails(create({ ...transactions.transfer, categoryId: 'cat1' }));
+  });
+
+  it('rejects a transfer to the same account', async () => {
+    await assertFails(create({ ...transactions.transfer, toAccountId: 'acc1' }));
+  });
+
+  it('rejects an expense refunded for more than its amount', async () => {
+    await assertFails(create({ ...transactions.expense, refundedMinor: 2501 }));
+    await assertSucceeds(create({ ...transactions.expense, refundedMinor: 2500 }));
+  });
+
+  it('rejects an unknown adjustment direction', async () => {
+    await assertFails(create({ ...transactions.adjustment, direction: 'sideways' }));
+  });
+
+  it('rejects a note over 200 characters', async () => {
+    await assertFails(create({ ...transactions.income, note: 'x'.repeat(201) }));
+  });
+
+  it('rejects a date that is not a timestamp', async () => {
+    await assertFails(create({ ...transactions.income, date: '2026-12-10' }));
+  });
+
+  it('rejects a client-set updatedAt or createdAt', async () => {
+    await assertFails(create({ ...transactions.income, updatedAt: today() }));
+    await assertFails(create({ ...transactions.income, createdAt: today() }));
+  });
+
+  it('allows an update that keeps type and createdAt', async () => {
+    await seed(path(ALICE, 'transactions'), plain(transactions.income));
+    const next = { ...plain(transactions.income), amountMinor: 9900, updatedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(alice(), path(ALICE, 'transactions')), next));
+  });
+
+  it('rejects an update that changes the type', async () => {
+    await seed(path(ALICE, 'transactions'), plain(transactions.income));
+    const next = { ...plain(transactions.expense), updatedAt: serverTimestamp() };
+    await assertFails(setDoc(doc(alice(), path(ALICE, 'transactions')), next));
+  });
+
+  it('rejects an update that changes createdAt', async () => {
+    await seed(path(ALICE, 'transactions'), plain(transactions.income));
+    const next = {
+      ...plain(transactions.income),
+      createdAt: Timestamp.fromDate(new Date('2020-01-01')),
+      updatedAt: serverTimestamp(),
+    };
+    await assertFails(setDoc(doc(alice(), path(ALICE, 'transactions')), next));
+  });
+});
+
+// ---------- budgets, goals, recurring, loans ----------
+
+describe('budgets', () => {
+  const create = (data: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'budgets')), data);
+
+  it('allows an overall budget with a null category', async () => {
+    await assertSucceeds(create(budget({ categoryId: null })));
+  });
+
+  it('allows lastAlert with a period key and threshold', async () => {
+    await assertSucceeds(create(budget({ lastAlert: { periodKey: '2026-12', threshold: 80 } })));
+  });
+
+  it.each([
+    ['zero limit', { limitMinor: 0 }],
+    ['float limit', { limitMinor: 10.5 }],
+    ['malformed lastAlert', { lastAlert: { periodKey: '2026-12' } }],
+    ['extra field', { spentMinor: 100 }],
+  ])('rejects %s', async (_name, over) => {
+    await assertFails(create(budget(over)));
+  });
+});
+
+describe('goals', () => {
+  const createGoal = (data: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'goals')), data);
+  const createContribution = (data: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'goals/g1/contributions')), data);
+
+  it('allows optional dates', async () => {
+    await assertSucceeds(createGoal(goal({ targetDate: today(), completedAt: null })));
+  });
+
+  it.each([
+    ['zero target', { targetMinor: 0 }],
+    ['negative saved amount', { savedMinor: -1 }],
+    ['non-timestamp targetDate', { targetDate: 'soon' }],
+    ['empty name', { name: '' }],
+  ])('rejects a goal with %s', async (_name, over) => {
+    await assertFails(createGoal(goal(over)));
+  });
+
+  it('allows a withdraw contribution and rejects bad ones', async () => {
+    await assertSucceeds(createContribution(contribution({ direction: 'withdraw' })));
+    await assertFails(createContribution(contribution({ direction: 'borrow' })));
+    await assertFails(createContribution(contribution({ amountMinor: 0 })));
+  });
+});
+
+describe('recurring rules', () => {
+  const create = (data: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'recurring')), data);
+
+  it('allows an end date', async () => {
+    await assertSucceeds(create(recurring({ endDate: today() })));
+  });
+
+  it.each([
+    ['unknown frequency', { frequency: 'daily' }],
+    ['transfer type', { type: 'transfer' }],
+    ['negative reminder days', { reminderDaysBefore: -1 }],
+    ['reminder days over 30', { reminderDaysBefore: 31 }],
+    ['zero amount', { amountMinor: 0 }],
+  ])('rejects %s', async (_name, over) => {
+    await assertFails(create(recurring(over)));
+  });
+});
+
+describe('loans', () => {
+  const create = (data: Record<string, unknown>) =>
+    setDoc(doc(alice(), path(ALICE, 'loans')), data);
+
+  it('allows a borrowed loan with a due date', async () => {
+    await assertSucceeds(create(loan({ kind: 'borrowed', dueDate: today() })));
+  });
+
+  it.each([
+    ['unknown kind', { kind: 'gifted' }],
+    ['unknown status', { status: 'lost' }],
+    ['repaid more than the principal', { repaidMinor: 20001 }],
+    ['zero principal', { principalMinor: 0 }],
+    ['empty counterparty', { counterparty: '' }],
+  ])('rejects %s', async (_name, over) => {
+    await assertFails(create(loan(over)));
+  });
+});

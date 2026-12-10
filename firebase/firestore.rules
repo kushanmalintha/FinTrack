@@ -1,0 +1,318 @@
+rules_version = '2';
+
+// FinTrack Firestore rules (NFR-002). Rules are the only server-side enforcement (D-001).
+// Every document lives under users/{uid}; only that user may read or write it, and every write
+// must have the exact shape in docs/ARCHITECTURE.md section 4. Anything not matched is denied.
+// Later milestones extend these rules when they change the data model.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Shared helpers ----------
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // A string whose length is between min and max (inclusive).
+    function str(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    // A reference to another document by id.
+    function id(v) {
+      return str(v, 1, 64);
+    }
+
+    // Money is always an integer number of minor units (D-010, NFR-003).
+    function positiveMinor(v) {
+      return v is int && v > 0;
+    }
+
+    function nonNegativeMinor(v) {
+      return v is int && v >= 0;
+    }
+
+    function optionalTimestamp(d, key) {
+      return !(key in d) || d[key] == null || d[key] is timestamp;
+    }
+
+    function next() {
+      return request.resource.data;
+    }
+
+    function createdAtIsNow() {
+      return next().createdAt == request.time;
+    }
+
+    function createdAtUnchanged() {
+      return next().createdAt == resource.data.createdAt;
+    }
+
+    // ---------- users/{uid} ----------
+
+    function validProfile(d) {
+      return d.keys().hasOnly([
+               'displayName', 'currency', 'currencyExponent', 'budgetStartDay',
+               'themePreference', 'onboardingComplete', 'createdAt'
+             ])
+             && d.keys().hasAll([
+               'displayName', 'currency', 'currencyExponent', 'budgetStartDay',
+               'themePreference', 'onboardingComplete', 'createdAt'
+             ])
+             && str(d.displayName, 1, 50)
+             && str(d.currency, 3, 3)
+             && d.currencyExponent in [0, 2, 3]
+             && d.budgetStartDay is int && d.budgetStartDay >= 1 && d.budgetStartDay <= 28
+             && d.themePreference in ['system', 'light', 'dark']
+             && d.onboardingComplete is bool;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && validProfile(next()) && createdAtIsNow();
+      allow update: if isOwner(uid) && validProfile(next()) && createdAtUnchanged();
+      allow delete: if isOwner(uid);
+
+      // ---------- accounts ----------
+
+      function validAccount(d) {
+        return d.keys().hasOnly([
+                 'name', 'type', 'openingBalanceMinor', 'balanceMinor', 'archived', 'createdAt'
+               ])
+               && d.keys().hasAll([
+                 'name', 'type', 'openingBalanceMinor', 'balanceMinor', 'archived', 'createdAt'
+               ])
+               && str(d.name, 1, 60)
+               && d.type in ['cash', 'bank', 'card', 'ewallet']
+               && d.openingBalanceMinor is int
+               && d.balanceMinor is int
+               && d.archived is bool;
+      }
+
+      match /accounts/{accountId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validAccount(next()) && createdAtIsNow();
+        allow update: if isOwner(uid) && validAccount(next()) && createdAtUnchanged();
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- categories ----------
+
+      function validCategory(d) {
+        return d.keys().hasOnly(['name', 'kind', 'icon', 'color', 'archived', 'isDefault'])
+               && d.keys().hasAll(['name', 'kind', 'icon', 'color', 'archived', 'isDefault'])
+               && str(d.name, 1, 40)
+               && d.kind in ['income', 'expense']
+               && str(d.icon, 1, 40)
+               && str(d.color, 1, 20)
+               && d.archived is bool
+               && d.isDefault is bool;
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validCategory(next());
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- transactions (seven types, D-023) ----------
+
+      function txBase() {
+        return ['type', 'amountMinor', 'accountId', 'date', 'note', 'createdAt', 'updatedAt'];
+      }
+
+      function validTxCommon(d) {
+        return positiveMinor(d.amountMinor)
+               && id(d.accountId)
+               && d.date is timestamp
+               && str(d.note, 0, 200)
+               && d.updatedAt == request.time;
+      }
+
+      function validIncome(d) {
+        return d.keys().hasAll(txBase().concat(['categoryId']))
+               && d.keys().hasOnly(txBase().concat(['categoryId', 'recurringRuleId']))
+               && id(d.categoryId)
+               && id(d.get('recurringRuleId', 'none'));
+      }
+
+      function validExpense(d) {
+        return d.keys().hasAll(txBase().concat(['categoryId', 'refundedMinor']))
+               && d.keys().hasOnly(
+                    txBase().concat(['categoryId', 'refundedMinor', 'recurringRuleId']))
+               && id(d.categoryId)
+               && nonNegativeMinor(d.refundedMinor)
+               && d.refundedMinor <= d.amountMinor
+               && id(d.get('recurringRuleId', 'none'));
+      }
+
+      function validTransfer(d) {
+        return d.keys().hasAll(txBase().concat(['toAccountId']))
+               && d.keys().hasOnly(txBase().concat(['toAccountId']))
+               && id(d.toAccountId)
+               && d.toAccountId != d.accountId;
+      }
+
+      function validAdjustment(d) {
+        return d.keys().hasAll(txBase().concat(['direction']))
+               && d.keys().hasOnly(txBase().concat(['direction']))
+               && d.direction in ['increase', 'decrease'];
+      }
+
+      function validRefund(d) {
+        return d.keys().hasAll(txBase().concat(['refundOfId', 'categoryId']))
+               && d.keys().hasOnly(txBase().concat(['refundOfId', 'categoryId']))
+               && id(d.refundOfId)
+               && id(d.categoryId);
+      }
+
+      function validLoanTx(d) {
+        return d.keys().hasAll(txBase().concat(['loanId']))
+               && d.keys().hasOnly(txBase().concat(['loanId']))
+               && id(d.loanId);
+      }
+
+      function validTransaction(d) {
+        return validTxCommon(d)
+               && ((d.type == 'income' && validIncome(d))
+                   || (d.type == 'expense' && validExpense(d))
+                   || (d.type == 'transfer' && validTransfer(d))
+                   || (d.type == 'adjustment' && validAdjustment(d))
+                   || (d.type == 'refund' && validRefund(d))
+                   || ((d.type == 'loan' || d.type == 'loanRepayment') && validLoanTx(d)));
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validTransaction(next()) && createdAtIsNow();
+        allow update: if isOwner(uid) && validTransaction(next()) && createdAtUnchanged()
+                         && next().type == resource.data.type;
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- budgets ----------
+
+      function validLastAlert(d) {
+        return !('lastAlert' in d) || d.lastAlert == null
+               || (d.lastAlert is map
+                   && d.lastAlert.keys().hasOnly(['periodKey', 'threshold'])
+                   && d.lastAlert.keys().hasAll(['periodKey', 'threshold'])
+                   && str(d.lastAlert.periodKey, 7, 7)
+                   && d.lastAlert.threshold is int);
+      }
+
+      function validBudget(d) {
+        return d.keys().hasAll(['categoryId', 'limitMinor'])
+               && d.keys().hasOnly(['categoryId', 'limitMinor', 'lastAlert'])
+               && (d.categoryId == null || id(d.categoryId))
+               && positiveMinor(d.limitMinor)
+               && validLastAlert(d);
+      }
+
+      match /budgets/{budgetId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validBudget(next());
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- goals and contributions ----------
+
+      function validGoal(d) {
+        return d.keys().hasAll(['name', 'targetMinor', 'savedMinor'])
+               && d.keys().hasOnly(
+                    ['name', 'targetMinor', 'savedMinor', 'targetDate', 'completedAt'])
+               && str(d.name, 1, 60)
+               && positiveMinor(d.targetMinor)
+               && nonNegativeMinor(d.savedMinor)
+               && optionalTimestamp(d, 'targetDate')
+               && optionalTimestamp(d, 'completedAt');
+      }
+
+      function validContribution(d) {
+        return d.keys().hasOnly(['amountMinor', 'direction', 'date', 'note'])
+               && d.keys().hasAll(['amountMinor', 'direction', 'date', 'note'])
+               && positiveMinor(d.amountMinor)
+               && d.direction in ['add', 'withdraw']
+               && d.date is timestamp
+               && str(d.note, 0, 200);
+      }
+
+      match /goals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validGoal(next());
+        allow delete: if isOwner(uid);
+
+        match /contributions/{contributionId} {
+          allow read: if isOwner(uid);
+          allow create, update: if isOwner(uid) && validContribution(next());
+          allow delete: if isOwner(uid);
+        }
+      }
+
+      // ---------- recurring rules ----------
+
+      function validRecurring(d) {
+        return d.keys().hasAll([
+                 'type', 'amountMinor', 'accountId', 'categoryId', 'frequency', 'startDate',
+                 'nextDueDate', 'reminderDaysBefore', 'active'
+               ])
+               && d.keys().hasOnly([
+                 'type', 'amountMinor', 'accountId', 'categoryId', 'frequency', 'startDate',
+                 'endDate', 'nextDueDate', 'reminderDaysBefore', 'active'
+               ])
+               && d.type in ['income', 'expense']
+               && positiveMinor(d.amountMinor)
+               && id(d.accountId)
+               && id(d.categoryId)
+               && d.frequency in ['weekly', 'monthly', 'yearly']
+               && d.startDate is timestamp
+               && d.nextDueDate is timestamp
+               && optionalTimestamp(d, 'endDate')
+               && d.reminderDaysBefore is int && d.reminderDaysBefore >= 0
+               && d.reminderDaysBefore <= 30
+               && d.active is bool;
+      }
+
+      match /recurring/{ruleId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validRecurring(next());
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- loans ----------
+
+      function validLoan(d) {
+        return d.keys().hasAll([
+                 'counterparty', 'kind', 'principalMinor', 'repaidMinor', 'accountId', 'date',
+                 'note', 'status', 'createdAt'
+               ])
+               && d.keys().hasOnly([
+                 'counterparty', 'kind', 'principalMinor', 'repaidMinor', 'accountId', 'date',
+                 'dueDate', 'note', 'status', 'createdAt'
+               ])
+               && str(d.counterparty, 1, 80)
+               && d.kind in ['lent', 'borrowed']
+               && positiveMinor(d.principalMinor)
+               && nonNegativeMinor(d.repaidMinor)
+               && d.repaidMinor <= d.principalMinor
+               && id(d.accountId)
+               && d.date is timestamp
+               && optionalTimestamp(d, 'dueDate')
+               && str(d.note, 0, 200)
+               && d.status in ['open', 'settled'];
+      }
+
+      match /loans/{loanId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validLoan(next()) && createdAtIsNow();
+        allow update: if isOwner(uid) && validLoan(next()) && createdAtUnchanged();
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

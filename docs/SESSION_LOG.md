@@ -18,6 +18,18 @@
 
 ---
 
+## Session 8 — 2026-12-11 — M1 auth and onboarding
+
+**Goal:** Build M1: email/password auth, currency onboarding, write guard and offline banner, Firestore rules with emulator tests.
+**Done:** Sign-up, sign-in, password reset and sign-out (FR-001, FR-003, FR-004); currency selection that creates `users/{uid}` (FR-010); `guardedWrite`, connectivity hook and `OfflineBanner` (FR-100, D-007); `firestore.rules` with per-collection validation for every collection in ARCHITECTURE section 4 and 97 emulator tests (NFR-002, NFR-008); `firebase.json`, `.firebaserc` (project `fintrack-v01`). On the branch `m1-auth-onboarding`. `npm test` (76 tests), `npm run test:rules` (97), typecheck, lint, `expo-doctor` and an Android bundle all pass. The owner deployed the rules and verified the flows on a phone; the six requirement rows are `Done`.
+**Docs changed:** ARCHITECTURE.md (library versions, rules as built, launch and write flows, repo layout). ROADMAP.md (M1 tasks ticked, six rows In progress).
+**Decisions made:** none.
+**Mismatches found:** ARCHITECTURE.md placed `firebase.json` inside `firebase/`; the CLI looks in the repo root, so it is there now and the doc says so. ARCHITECTURE.md did not say whether date fields are timestamps; the rules require Firestore timestamps and the doc now says so (M3 can revisit). The planned `Stack.Protected` and `getReactNativePersistence` checks found that Firebase 13's default TypeScript types omit the latter, so a type-only declaration was added. `async-storage` was pinned to 2.2.0 (Expo Go's version), not the latest. `typedRoutes` was turned off for a stable typecheck.
+**Next:** Plan M2 (accounts and categories): confirm its owner steps in `docs/PLAYBOOK.md` first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 7 — 2026-12-10 — M0 project setup
 
 **Goal:** Build M0: Expo project, tooling, theme tokens, money helpers.
