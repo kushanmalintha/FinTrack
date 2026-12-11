@@ -18,6 +18,18 @@
 
 ---
 
+## Session 20 — 2026-12-11 — README and user manual
+
+**Goal:** Write `README.md` (for developers) and `USER_MANUAL.md` (for the person using the app).
+**Done:** `README.md`: what the app is, features (by area, pointing to the PRD), stack, getting started with Expo Go and the six Firebase values, rules deploy, scripts, structure, APK build with EAS, documentation map. `USER_MANUAL.md`: sign-up and setup, navigation, accounts, categories, transactions and refunds, budgets and alerts, goals, loans, recurring bills, reports, settings and account deletion, good to know, troubleshooting. Button and option names were checked against the code. CLAUDE.md's "where each fact lives" table gained both files. No code changed.
+**Docs changed:** CLAUDE.md (two table rows). New: README.md, USER_MANUAL.md.
+**Decisions made:** none.
+**Mismatches found:** none.
+**Next:** The owner checks the M10 list in PLAYBOOK.md on a phone, then marks the M10 requirements `Done`.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 19 — 2026-12-11 — smoother screen transitions
 
 **Goal:** The owner found the slide animations abrupt and janky.

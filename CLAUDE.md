@@ -22,6 +22,8 @@ This file is the entry point. It points to the docs and sets the working rules. 
 | `docs/ROADMAP.md` | Milestones, tasks, status of each requirement | Requirement wording |
 | `docs/SESSION_LOG.md` | Hand-off history | Anything that is not recorded elsewhere |
 | `docs/PLAYBOOK.md` | How the owner works with Claude Code: prompts and owner-only tasks per milestone | Requirements, task lists, design |
+| `README.md` | How to set up, run, test and build the app, and a map of the docs | Requirements, decisions, design detail |
+| `USER_MANUAL.md` | How the app is used, from the user's side | Requirements, design, setup |
 
 Other files refer to things by ID (FR-xxx, NFR-xxx, D-xxx, OQ-xxx, M-n), never by copying their text.
 
