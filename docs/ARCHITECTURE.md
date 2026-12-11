@@ -77,7 +77,9 @@ Tests: `npm test` runs the React Native Jest suite (everything except `firebase/
 app/                  Expo Router routes. Thin: no business logic.
   (auth)/             sign-in, sign-up, reset-password
   (onboarding)/       currency selection
-  (tabs)/             home, transactions, budgets, goals, reports. At M3 it is a stack with home, accounts/new, accounts/[id], categories/index, categories/new, categories/[id], transactions/index (list and filters), transactions/new, transactions/[id] and settings (budget start day, currency, and in development builds the sample-data tools); the tab bar arrives with the later milestones. Its layout mounts one shared listener for accounts and one for categories, and seeds the default categories.
+  (tabs)/             The signed-in app. Its layout mounts the shared listeners (accounts, categories, loans, budgets, goals, recurring), seeds the default categories, and holds a stack whose header carries the back control (NFR-009). Each screen shows its own title in its body, so the header title is empty.
+    (main)/           The bottom tab bar: index (home), transactions/index (list, period and filter sheet), budgets/index, reports/index and more (goals, loans, recurring, categories, settings, sign out). A route group, so it does not change any URL.
+    accounts/, transactions/new|[id]|refund, budgets/new|[id], goals/, loans/, recurring/, categories/, settings   Pushed on top of the tab bar.
 src/
   domain/             Pure TypeScript: money, budget periods, recurrence dates, budget math, default categories, types. Unit-tested.
   data/               Firebase init, Firestore converters, repository functions (D-012)

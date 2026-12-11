@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
+import { FormActions } from '@/components/FormActions';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { DateField } from '@/components/DateField';
 import { TextField } from '@/components/TextField';
@@ -79,8 +79,7 @@ export function ContributionForm({ initial, currency, onSubmit }: Props) {
           {formError}
         </AppText>
       ) : null}
-      <Button title="Save" onPress={submit} loading={busy} />
-      <Button title="Cancel" variant="text" onPress={() => router.back()} />
+      <FormActions submitLabel="Save" onSubmit={submit} loading={busy} />
     </>
   );
 }

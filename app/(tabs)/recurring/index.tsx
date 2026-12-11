@@ -84,7 +84,6 @@ export default function RecurringScreen() {
           sortRules(rules).map(row)
         )}
       </View>
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

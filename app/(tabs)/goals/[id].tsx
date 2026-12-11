@@ -190,7 +190,6 @@ export default function GoalScreen() {
           disabled={busy}
         />
       </View>
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

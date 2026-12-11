@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
+import { FormActions } from '@/components/FormActions';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { ColorPicker } from '@/components/ColorPicker';
@@ -80,8 +80,7 @@ export function CategoryForm({ initial, submitLabel, kindLocked, onSubmit }: Pro
           {formError}
         </AppText>
       ) : null}
-      <Button title={submitLabel} onPress={submit} loading={busy} />
-      <Button title="Cancel" variant="text" onPress={() => router.back()} />
+      <FormActions submitLabel={submitLabel} onSubmit={submit} loading={busy} />
     </>
   );
 }

@@ -11,6 +11,7 @@ import { useReminderSync } from '@/features/recurring/use-reminder-sync';
 import { LoansProvider } from '@/features/loans/loans-context';
 import { CategoriesProvider } from '@/features/categories/categories-context';
 import { useSeedDefaultCategories } from '@/features/categories/use-seed-default-categories';
+import { useTheme } from '@/theme';
 
 function Seeder() {
   useSeedDefaultCategories();
@@ -25,8 +26,32 @@ function RecurringRunner() {
   return null;
 }
 
-// One shared listener per collection, started once the user is inside the app. The tab bar
-// (transactions, budgets, goals, reports) arrives with the milestones that build those screens.
+// The five main areas live in the (main) tab bar. Every other screen is pushed on top of it with
+// a header that holds the back control (NFR-009). Each screen shows its own title in its body,
+// so the header title is empty. The root layout already pads the status bar, so the header
+// does not add the top inset a second time.
+function AppStack() {
+  const { colors } = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: true,
+        title: '',
+        headerTitle: '',
+        headerShadowVisible: false,
+        // Read by the native header at runtime but missing from the published types.
+        ...({ headerTopInsetEnabled: false } as object),
+        headerTintColor: colors.primary,
+        headerStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Screen name="(main)" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
+// One shared listener per collection, started once the user is inside the app.
 export default function TabsLayout() {
   return (
     <AccountsProvider>
@@ -39,7 +64,7 @@ export default function TabsLayout() {
                   <Seeder />
                   <RecurringRunner />
                   <View style={{ flex: 1 }}>
-                    <Stack screenOptions={{ headerShown: false }} />
+                    <AppStack />
                   </View>
                 </RecurringProvider>
               </GoalsProvider>

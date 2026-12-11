@@ -129,7 +129,6 @@ export default function RecurringRuleScreen() {
           disabled={busy}
         />
       </View>
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

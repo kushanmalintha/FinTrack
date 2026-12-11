@@ -1,28 +1,25 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, SectionList, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { CenteredMessage } from '@/components/CenteredMessage';
-import { ChoiceChips } from '@/components/ChoiceChips';
+import { Fab } from '@/components/Fab';
+import { PeriodStepper } from '@/components/PeriodStepper';
 import { formatDay } from '@/components/DateField';
-import { currentPeriod, periodLabel, shiftPeriod } from '@/domain/periods';
-import {
-  groupByDate,
-  TRANSACTION_TYPES,
-  type TransactionFilter,
-  type TransactionType,
-} from '@/domain/transactions';
+import { activeFilters } from '@/domain/filter-chips';
+import { currentPeriod, shiftPeriod } from '@/domain/periods';
+import { groupByDate, type TransactionFilter, type TransactionType } from '@/domain/transactions';
 import { useAccounts } from '@/features/accounts/accounts-context';
 import { useProfile } from '@/features/auth/profile-context';
 import { useCategories } from '@/features/categories/categories-context';
+import { ALL, FilterSheet } from '@/features/transactions/FilterSheet';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
 import { useTransactionList } from '@/features/transactions/use-transaction-list';
 import { spacing, useTheme } from '@/theme';
-
-const ALL = '';
 
 export default function TransactionsScreen() {
   const router = useRouter();
@@ -34,6 +31,7 @@ export default function TransactionsScreen() {
   const [accountId, setAccountId] = useState(ALL);
   const [categoryId, setCategoryId] = useState(ALL);
   const [type, setType] = useState<TransactionType | typeof ALL>(ALL);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const startDay = profile.status === 'ready' ? profile.profile.budgetStartDay : 1;
   const period = useMemo(
@@ -68,53 +66,41 @@ export default function TransactionsScreen() {
   }
   const { currency } = profile.profile;
 
+  const chips = activeFilters(filter, accounts.accounts, categories.categories);
+  const clearFilter = (key: string) => {
+    if (key === 'type') setType(ALL);
+    else if (key === 'accountId') setAccountId(ALL);
+    else setCategoryId(ALL);
+  };
+
   const header = (
     <View style={styles.header}>
-      <View style={styles.periodRow}>
-        <Button title="‹ Previous" variant="text" onPress={() => setOffset((o) => o - 1)} />
-        <AppText bold accessibilityLiveRegion="polite">
-          {periodLabel(period)}
-        </AppText>
-        <Button
-          title="Next ›"
-          variant="text"
-          disabled={offset >= 0}
-          onPress={() => setOffset((o) => o + 1)}
-        />
+      <PeriodStepper period={period} offset={offset} onChange={setOffset} />
+      <View style={styles.filterRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Filters${chips.length ? `, ${chips.length} active` : ''}`}
+          onPress={() => setSheetOpen(true)}
+          style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <MaterialCommunityIcons name="filter-variant" size={20} color={colors.text} />
+          <AppText bold>Filters</AppText>
+        </Pressable>
+        {chips.map((c) => (
+          <Pressable
+            key={c.key}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove filter ${c.label}`}
+            onPress={() => clearFilter(c.key)}
+            style={[styles.chip, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+          >
+            <AppText bold style={{ color: colors.onPrimary }}>
+              {c.label}
+            </AppText>
+            <MaterialCommunityIcons name="close" size={18} color={colors.onPrimary} />
+          </Pressable>
+        ))}
       </View>
-      <ChoiceChips
-        label="Type"
-        options={[
-          { value: ALL, label: 'All' },
-          ...TRANSACTION_TYPES.map((t) => ({ value: t.type as string, label: t.label })),
-        ]}
-        value={type}
-        onChange={(v) => setType(v as TransactionType | typeof ALL)}
-      />
-      <ChoiceChips
-        label="Account"
-        options={[
-          { value: ALL, label: 'All' },
-          ...accounts.accounts
-            .slice()
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((a) => ({ value: a.id, label: a.name })),
-        ]}
-        value={accountId}
-        onChange={setAccountId}
-      />
-      <ChoiceChips
-        label="Category"
-        options={[
-          { value: ALL, label: 'All' },
-          ...categories.categories
-            .slice()
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((c) => ({ value: c.id, label: c.name })),
-        ]}
-        value={categoryId}
-        onChange={setCategoryId}
-      />
     </View>
   );
 
@@ -140,13 +126,7 @@ export default function TransactionsScreen() {
         keyExtractor={(item) => item.id}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={{ gap: spacing.lg }}>
-            <AppText variant="title">Transactions</AppText>
-            <Button title="Add transaction" onPress={() => router.push('/transactions/new')} />
-            {header}
-          </View>
-        }
+        ListHeaderComponent={header}
         renderSectionHeader={({ section }) => (
           <AppText tone="secondary" bold style={styles.sectionHeader}>
             {section.title}
@@ -173,15 +153,42 @@ export default function TransactionsScreen() {
         onEndReachedThreshold={0.5}
         onEndReached={list.loadMore}
       />
+      <FilterSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        type={type}
+        accountId={accountId}
+        categoryId={categoryId}
+        accounts={accounts.accounts}
+        categories={categories.categories}
+        onType={setType}
+        onAccount={setAccountId}
+        onCategory={setCategoryId}
+        onClear={() => {
+          setType(ALL);
+          setAccountId(ALL);
+          setCategoryId(ALL);
+        }}
+      />
+      <Fab label="Add transaction" onPress={() => router.push('/transactions/new')} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.xs },
+  content: { padding: spacing.lg, paddingBottom: 96, gap: spacing.xs },
   header: { gap: spacing.md },
-  periodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chip: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
   sectionHeader: { marginTop: spacing.md },
   item: { marginTop: spacing.xs },
   empty: { paddingVertical: spacing.xl },

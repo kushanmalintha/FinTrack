@@ -14,7 +14,6 @@ import { formatMinor } from '@/domain/money';
 import { currentPeriod } from '@/domain/periods';
 import { periodTotals } from '@/domain/transactions';
 import { useAccounts } from '@/features/accounts/accounts-context';
-import { signOut } from '@/features/auth/actions';
 import { useProfile } from '@/features/auth/profile-context';
 import { PeriodSummary } from '@/features/transactions/PeriodSummary';
 import { usePeriodTransactions } from '@/features/transactions/use-period-transactions';
@@ -65,7 +64,7 @@ export default function HomeScreen() {
   );
 
   return (
-    <Screen>
+    <Screen fab={{ label: 'Add transaction', onPress: () => router.push('/transactions/new') }}>
       <AppText variant="title">{`Hello, ${displayName}`}</AppText>
 
       <View
@@ -87,17 +86,19 @@ export default function HomeScreen() {
 
       <PeriodSummary period={period} totals={totals} currency={currency} />
 
-      <Button title="Add transaction" onPress={() => router.push('/transactions/new')} />
-      <Button
-        title="View transactions"
-        variant="secondary"
-        onPress={() => router.push('/transactions')}
-      />
-
       <View style={{ gap: spacing.sm }}>
-        <AppText variant="subtitle" bold>
-          Accounts
-        </AppText>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <AppText variant="subtitle" bold>
+            Accounts
+          </AppText>
+          <Button
+            title="+ Add account"
+            variant="text"
+            onPress={() => router.push('/accounts/new')}
+          />
+        </View>
         {active.length === 0 ? (
           <AppText tone="secondary">
             You have no accounts yet. Add one to start tracking your money.
@@ -106,8 +107,6 @@ export default function HomeScreen() {
           active.map(row)
         )}
       </View>
-
-      <Button title="Add account" onPress={() => router.push('/accounts/new')} />
 
       {archived.length > 0 ? (
         <View style={{ gap: spacing.sm }}>
@@ -123,23 +122,6 @@ export default function HomeScreen() {
           {showArchived ? archived.map(row) : null}
         </View>
       ) : null}
-
-      <Button title="Reports" variant="secondary" onPress={() => router.push('/reports')} />
-      <Button title="Budgets" variant="secondary" onPress={() => router.push('/budgets')} />
-      <Button
-        title="Recurring bills"
-        variant="secondary"
-        onPress={() => router.push('/recurring')}
-      />
-      <Button title="Savings goals" variant="secondary" onPress={() => router.push('/goals')} />
-      <Button title="Debts and loans" variant="secondary" onPress={() => router.push('/loans')} />
-      <Button
-        title="Manage categories"
-        variant="secondary"
-        onPress={() => router.push('/categories')}
-      />
-      <Button title="Settings" variant="secondary" onPress={() => router.push('/settings')} />
-      <Button title="Sign out" variant="text" onPress={() => void signOut()} />
     </Screen>
   );
 }

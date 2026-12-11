@@ -18,6 +18,19 @@
 
 ---
 
+## Session 17 — 2026-12-11 — M9.5 navigation and UX polish
+
+**Goal:** Before M10, fix the owner's usability notes: too many buttons on home, no back buttons, save and cancel stacked, and transaction history pushed down by three filter rows.
+**Done:** Added NFR-009 as `P` (owner approved the plan and chose the bar: Home, Transactions, Budgets, Reports, More). Bottom tab bar in `app/(tabs)/(main)/`, a stack header with a back arrow on every pushed screen, a More screen, and a home with only the balance, period summary and accounts plus an add-transaction button (`Fab`). `FormActions` puts cancel and save in one row on the 12 forms. The transactions screen has a period stepper, a Filters button with a bottom sheet (`FilterSheet`) and removable chips for active filters (`activeFilters`, tested). `Screen` now starts at the top; sign-in and onboarding keep centring with `center`. `npm test` (338), typecheck, lint and an Android export pass.
+**Follow-up (same day):** the old bottom "Back" text buttons were removed from the Budgets and Reports tabs, and from the pushed list and detail screens that now have the header arrow (not-found messages keep theirs).
+**Docs changed:** PRD.md (NFR-009, proposed). ROADMAP.md (M9.5 and its tasks, NFR-009 In progress). PLAYBOOK.md (M9.5 section). ARCHITECTURE.md (route layout).
+**Decisions made:** none (D-011 still holds).
+**Mismatches found:** the old ARCHITECTURE.md said the tab bar would arrive later, and the (tabs) folder was a plain stack; both now match the code. Not verified on a device: the stack header uses `headerTopInsetEnabled: false` (missing from the published types) so the status bar is not padded twice.
+**Next:** The owner checks the M9.5 list in PLAYBOOK.md on a phone, in both themes. If the top spacing is doubled, remove the root padding for stack screens. Then mark NFR-009 `Done` and plan M10.
+**Blockers / open questions:** NFR-009 is still `P`; the owner should confirm it as `C` once verified.
+
+---
+
 ## Session 16 — 2026-12-11 — M9 reports and charts
 
 **Goal:** Build M9: spending by category for a selected budget period, income against expenses over six periods, and a period selector.

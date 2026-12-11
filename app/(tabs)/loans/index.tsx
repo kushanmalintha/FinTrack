@@ -113,7 +113,6 @@ export default function DebtsScreen() {
           {showSettled ? settled.map(row) : null}
         </View>
       ) : null}
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

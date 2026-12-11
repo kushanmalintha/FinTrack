@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { FormActions } from '@/components/FormActions';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -103,7 +104,7 @@ export default function EditBudgetScreen() {
           {formError}
         </AppText>
       ) : null}
-      <Button title="Save changes" onPress={save} loading={busy} />
+      <FormActions submitLabel="Save changes" onSubmit={save} loading={busy} />
       <Button
         title="Remove budget"
         variant="secondary"
@@ -111,7 +112,6 @@ export default function EditBudgetScreen() {
         onPress={askRemove}
         disabled={busy}
       />
-      <Button title="Cancel" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

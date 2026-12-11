@@ -28,7 +28,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen>
+    <Screen center>
       <AppText variant="display">FinTrack</AppText>
       <AppText tone="secondary">Sign in to see your money.</AppText>
       <TextField

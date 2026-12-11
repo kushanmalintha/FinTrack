@@ -69,7 +69,6 @@ export default function CategoriesScreen() {
           onPress={() => setShowArchived((v) => !v)}
         />
       ) : null}
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

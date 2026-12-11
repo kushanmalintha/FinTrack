@@ -134,7 +134,6 @@ export default function BudgetsScreen() {
         </AppText>
       ) : null}
       <Button title="Add budget" onPress={() => router.push('/budgets/new')} />
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

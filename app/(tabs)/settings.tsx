@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { AppText } from '@/components/AppText';
@@ -27,7 +26,6 @@ const DevTools: typeof import('@/dev/DevTools').DevTools | null = __DEV__
 
 /** A minimal settings screen. The full one (theme, profile, sign-out) arrives in M10. */
 export default function SettingsScreen() {
-  const router = useRouter();
   const { user } = useAuth();
   const profile = useProfile();
   const accounts = useAccounts();
@@ -133,8 +131,6 @@ export default function SettingsScreen() {
       {DevTools ? (
         <DevTools uid={uid} accounts={accounts.accounts} categories={categories.categories} />
       ) : null}
-
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

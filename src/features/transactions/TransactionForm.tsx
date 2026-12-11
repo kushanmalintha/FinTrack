@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
+import { FormActions } from '@/components/FormActions';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { DateField } from '@/components/DateField';
 import { TextField } from '@/components/TextField';
@@ -156,8 +156,12 @@ export function TransactionForm({
           {formError}
         </AppText>
       ) : null}
-      <Button title={submitLabel} onPress={submit} loading={busy} disabled={!hasAccounts} />
-      <Button title="Cancel" variant="text" onPress={() => router.back()} />
+      <FormActions
+        submitLabel={submitLabel}
+        onSubmit={submit}
+        loading={busy}
+        disabled={!hasAccounts}
+      />
     </>
   );
 }

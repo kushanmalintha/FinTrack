@@ -29,7 +29,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <Screen>
+    <Screen center>
       <AppText variant="title">Create your account</AppText>
       <TextField
         label="Name"

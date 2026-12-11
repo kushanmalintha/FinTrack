@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { FormActions } from '@/components/FormActions';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DateField } from '@/components/DateField';
 import { Screen } from '@/components/Screen';
@@ -110,8 +111,7 @@ export default function AdjustBalanceScreen() {
           {formError}
         </AppText>
       ) : null}
-      <Button title="Record adjustment" onPress={submit} loading={busy} />
-      <Button title="Cancel" variant="text" onPress={() => router.back()} />
+      <FormActions submitLabel="Record adjustment" onSubmit={submit} loading={busy} />
     </Screen>
   );
 }

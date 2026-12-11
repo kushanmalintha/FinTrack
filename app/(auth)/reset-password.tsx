@@ -30,7 +30,7 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <Screen>
+    <Screen center>
       <AppText variant="title">Reset your password</AppText>
       {sent ? (
         <AppText accessibilityLiveRegion="polite">

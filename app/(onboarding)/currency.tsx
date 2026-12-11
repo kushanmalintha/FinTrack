@@ -30,7 +30,7 @@ export default function CurrencyScreen() {
   }
 
   return (
-    <Screen>
+    <Screen center>
       <AppText variant="title">Choose your currency</AppText>
       <AppText tone="secondary">
         All your amounts use this currency. It cannot be changed once you have added a transaction.

@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -26,7 +25,6 @@ import { spacing } from '@/theme';
 
 /** Spending by category for the selected period and income against expenses over six (FR-080 to FR-082). */
 export default function ReportsScreen() {
-  const router = useRouter();
   const profile = useProfile();
   const categories = useCategories();
   const [offset, setOffset] = useState(0);
@@ -133,7 +131,6 @@ export default function ReportsScreen() {
           <AppText tone="secondary">No transactions in these six periods.</AppText>
         )}
       </View>
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }

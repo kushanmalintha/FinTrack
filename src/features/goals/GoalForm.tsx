@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { FormActions } from '@/components/FormActions';
 import { DateField } from '@/components/DateField';
 import { TextField } from '@/components/TextField';
 import { GOAL_NAME_MAX, type GoalFormInput } from '@/domain/goal-form';
@@ -76,8 +77,12 @@ export function GoalForm({ initial, submitLabel, currency, onSubmit, showCancel 
           {formError}
         </AppText>
       ) : null}
-      <Button title={submitLabel} onPress={submit} loading={busy} />
-      {showCancel ? <Button title="Cancel" variant="text" onPress={() => router.back()} /> : null}
+      <FormActions
+        submitLabel={submitLabel}
+        onSubmit={submit}
+        loading={busy}
+        showCancel={showCancel}
+      />
     </>
   );
 }

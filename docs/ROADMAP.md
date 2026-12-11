@@ -4,7 +4,7 @@
 > **Does not contain:** requirement wording (PRD.md). Requirements appear here by ID only.
 > **Last updated:** 2026-12-11
 
-**Current milestone:** M9
+**Current milestone:** M9.5 (then M10)
 
 **Status values:** `Todo`, `In progress`, `Done`, `Deferred`.
 A requirement becomes `Done` only when it works on a device and its tests pass. A milestone has no status of its own: it is done when every requirement mapped to it is `Done`.
@@ -81,6 +81,13 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 - [x] Income versus expense chart for the last 6 budget periods
 - [x] Budget period selector
 
+## M9.5 — Navigation and UX polish
+
+- [x] Bottom tab bar (home, transactions, budgets, reports, More) and a header with a back control on every other screen
+- [x] Home reduced to balance, period summary and accounts; the other entries move to More
+- [x] Save and cancel in one row on every form
+- [x] Transactions screen: compact period and filter bar with a filter sheet, floating add button
+
 ## M10 — Settings, polish and release
 
 - [ ] Theme setting, profile editing
@@ -153,3 +160,4 @@ Every requirement in the PRD must have exactly one row here.
 | NFR-006 | M10 | Todo |
 | NFR-007 | M10 | Todo |
 | NFR-008 | M0 | Done |
+| NFR-009 | M9.5 | In progress |

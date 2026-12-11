@@ -380,6 +380,28 @@ functions the home screen and budgets use, so the numbers cannot disagree.
 
 **Commit:** `feat(reports): spending and trend charts [FR-080]`.
 
+### M9.5 — Navigation and UX polish
+
+**Before you start (owner):** nothing new. You confirmed NFR-009 and the bar layout (Home, Transactions, Budgets, Reports, More) when you approved the plan.
+
+**Prompt for Claude Code**
+
+```text
+We are starting M9.5. Implement every M9.5 task in ROADMAP.md (NFR-009). Keep every existing
+route URL working, and update ARCHITECTURE.md for the new route layout in the same change.
+```
+
+**Claude Code implements:** a bottom tab bar, a header with a back control on pushed screens, a More list, one-row save and cancel, and a compact transactions filter bar.
+
+**You verify**
+- Every old entry (add transaction, add account, goals, loans, recurring, categories, settings, sign out) is reachable.
+- Every screen opened from a tab has a back arrow, and the phone's back button returns to where you were.
+- Save and cancel sit side by side on every form.
+- On Transactions the first rows show without scrolling; filters apply and clear.
+- Check light and dark, and a large system font size.
+
+**Commit:** `feat(nav): bottom tab bar [NFR-009]`.
+
 ### M10 — Settings, polish and release
 
 **Before you start (owner)**

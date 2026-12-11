@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
+import { FormActions } from '@/components/FormActions';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { Screen } from '@/components/Screen';
@@ -99,8 +99,12 @@ export default function NewBudgetScreen() {
           {formError}
         </AppText>
       ) : null}
-      <Button title="Save budget" onPress={submit} loading={busy} disabled={options.length === 0} />
-      <Button title="Cancel" variant="text" onPress={() => router.back()} />
+      <FormActions
+        submitLabel="Save budget"
+        onSubmit={submit}
+        loading={busy}
+        disabled={options.length === 0}
+      />
     </Screen>
   );
 }

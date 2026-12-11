@@ -153,6 +153,7 @@ A single individual per account. Each user's data is private to them. No sharing
 | NFR-006 | Cost: stay within the Firebase free (Spark) plan at personal-use scale. | C |
 | NFR-007 | Privacy: no third-party analytics or advertising SDKs in v1. All user data is deletable (FR-005). | C |
 | NFR-008 | Testability: business logic is pure and unit-tested. Firestore rules are tested on the emulator. | C |
+| NFR-009 | Navigation: the main areas (home, transactions, budgets, reports and a "More" list) are reachable in one tap from a bottom bar. Every other screen has a back control. A form's save and cancel actions sit in one row. The transaction history is visible without scrolling past its filters. | P |
 
 ## 6. Open questions
 

@@ -180,7 +180,6 @@ export default function LoanScreen() {
           This loan has repayments, so it cannot be edited or deleted. Delete its repayments first.
         </AppText>
       )}
-      <Button title="Back" variant="text" onPress={() => router.back()} />
     </Screen>
   );
 }
