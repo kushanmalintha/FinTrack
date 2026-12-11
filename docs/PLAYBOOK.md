@@ -299,6 +299,10 @@ crossing 80 percent, crossing 100 percent, repeated saves, and a start-day chang
 - Cross 80 percent: one alert. Add more spending: no repeat. Cross 100 percent: one more alert.
 - Add a refund; the spent amount falls.
 - Deny notification permission; the in-app notice still appears.
+- A category that has a budget can be archived but not deleted.
+- Deploy the updated rules first: `firebase deploy --only firestore:rules`. Budgets fail until they are deployed, because the rules now require the budget id to be its category id.
+- Budgets is opened with the "Budgets" button on the home screen. Android asks for notification permission the first time you save a budget.
+- Local notifications in Expo Go: if the system notification does not appear but the orange in-app alert does, that is expected on some Expo Go versions; tell Claude and it will be noted.
 
 **Commit:** `feat(budgets): budgets and alerts [FR-050]`.
 

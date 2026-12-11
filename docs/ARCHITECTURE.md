@@ -66,6 +66,7 @@ Libraries added at M2:
 |---|---|---|
 | `@expo/vector-icons` | ^15.1.1 | MaterialCommunityIcons only (D-021). Bundled with Expo Go. |
 | `@react-native-community/datetimepicker` | 9.2.1 | Android date dialog for the transaction date. Bundled with Expo Go. |
+| `expo-notifications` | ~58.1.11 | Local budget-alert notifications (D-013, D-001). Config plugin in `app.json`. Loaded lazily and guarded, so in-app notices work without it. |
 | `expo-font` | ~58.0.12 | Required peer dependency of `@expo/vector-icons` (`expo-doctor` fails without it). |
 
 Tests: `npm test` runs the React Native Jest suite (everything except `firebase/`). `npm run test:rules` starts the Firestore emulator and runs `firebase/tests/` in Node. It needs Java. `typedRoutes` is off so `npm run typecheck` does not depend on generated files.
@@ -101,7 +102,7 @@ All data is under `users/{uid}`. Field names are camelCase. Amounts are integers
 | `users/{uid}/accounts/{id}` | name, type (cash, bank, card, ewallet), openingBalanceMinor, balanceMinor, archived, createdAt |
 | `users/{uid}/categories/{id}` | name, kind (income or expense), icon (icon key, D-021), color (theme palette key, so it adapts to dark mode), archived, isDefault |
 | `users/{uid}/transactions/{id}` | type (income, expense, transfer, adjustment, refund, loan or loanRepayment), amountMinor, accountId, date, note, createdAt, updatedAt. By type: income and expense have categoryId, and optionally recurringRuleId. Expense also has refundedMinor. Transfer has toAccountId. Adjustment has direction (increase or decrease). Refund has refundOfId and the original expense's categoryId. Loan and loanRepayment have loanId. |
-| `users/{uid}/budgets/{id}` | categoryId (null for the overall budget), limitMinor, lastAlert (periodKey and threshold) |
+| `users/{uid}/budgets/{id}` | categoryId (null for the overall budget), limitMinor, lastAlert (periodKey and threshold, where threshold is 80 or 100, or null). The document id is the category id, or `overall` for the overall budget, so a category can have only one budget (enforced by the rules). |
 | `users/{uid}/goals/{id}` | name, targetMinor, savedMinor, targetDate (optional), completedAt (optional) |
 | `users/{uid}/goals/{id}/contributions/{id}` | amountMinor (positive), direction (add or withdraw), date, note |
 | `users/{uid}/recurring/{id}` | type (income or expense), amountMinor, accountId, categoryId, frequency (weekly, monthly, yearly), startDate, endDate (optional), nextDueDate, reminderDaysBefore, active |
@@ -149,6 +150,8 @@ Refunds (M4, I-6): a refund create is allowed only if the expense exists, has th
 
 Loans (M5, I-7): a loan create must come with a `loan` transaction named `{loanId}_principal` that has the same amount and account (`existsAfter`/`getAfter`), and a repaid amount of zero. A repayment create, edit or delete must move the loan's `repaidMinor` by exactly its amount. A loan's `status` must match its repaid amount. A loan edit is allowed only while nothing is repaid and only together with its principal transaction; its kind cannot change. A loan and its principal can be deleted only together and only while nothing is repaid.
 
+Budgets (M6): the budget id must be the category id, or `overall` when `categoryId` is null; a category budget needs an existing expense category; `lastAlert.threshold` must be 80 or 100.
+
 Each later milestone extends these rules and their tests when it changes a collection.
 
 Firebase client config values are not secrets, but they are kept in `.env` (`EXPO_PUBLIC_*`) with a committed `.env.example`. Service-account keys never enter the repository (NFR-002).
@@ -167,11 +170,11 @@ Firebase client config values are not secrets, but they are kept in `.env` (`EXP
 
 **Budget start day (FR-013).** Chosen during onboarding and changeable in Settings. It only changes `users/{uid}.budgetStartDay`; history regroups by computation.
 
-**Archive or delete (I-5, FR-021, FR-031).** Before offering Delete, the app checks for a transaction that uses the account (as source or transfer target) or the category (`isAccountInUse`, `isCategoryInUse`, one-document queries). In use means archive only. A failed check counts as in use. M5 needs no change here, because a loan's principal and its repayments are transactions with an `accountId`. M6 and M8 add budgets and recurring rules to these checks. Editing an account's opening balance changes `balanceMinor` by the same difference in one transaction (I-1). A category's kind cannot change after it is created (enforced by the rules).
+**Archive or delete (I-5, FR-021, FR-031).** Before offering Delete, the app checks for a transaction that uses the account (as source or transfer target) or the category (`isAccountInUse`, `isCategoryInUse`, one-document queries). In use means archive only. A failed check counts as in use. M5 needs no change here, because a loan's principal and its repayments are transactions with an `accountId`. A category with a budget is in use too (`hasBudgetForCategory`). M8 adds recurring rules to these checks. Editing an account's opening balance changes `balanceMinor` by the same difference in one transaction (I-1). A category's kind cannot change after it is created (enforced by the rules).
 
 **Recurring catch-up (FR-071).** On launch and on return to foreground, for each active rule with `nextDueDate` on or before today, create each missed occurrence (I-4) and advance `nextDueDate`. Monthly rules use the last day of shorter months (FR-074). Then reschedule local reminders (FR-072).
 
-**Budget alerts (FR-052, FR-053).** After a transaction is saved, compute spent for the category in the current budget period (expenses minus refunds; all other types excluded), compare against thresholds, and compare with `lastAlert` to avoid repeats. Show an in-app notice and, if permitted, a local notification.
+**Budget alerts (FR-052, FR-053).** After an expense is created or edited (`useBudgetAlerts` in the add and edit screens), `evaluateBudgetAlerts` (`src/features/budgets/alerts.ts`) runs only if the expense is dated in the current budget period. For the expense's category budget and the overall budget it computes spent for the period (expenses minus refunds, `getPeriodSpent`), then `alertToFire` returns the highest of the fixed thresholds 80 and 100 that spending has reached and that `lastAlert` does not already record for the same `periodKey`. `recordAlert` re-reads the budget in a `runTransaction` and writes `lastAlert` only if the threshold is still higher, so two quick saves cannot alert twice. One alert per save (100 beats 80). Refunds, income, transfers and loans never alert. A failed check never fails the save. Each alert is an in-app notice (`AlertNoticeProvider`, always shown) and, if permission is granted, a local notification (`src/features/budgets/notifications.ts`, lazy-loaded and guarded). Notification permission is asked when the user first saves a budget (FR-092); a refusal changes nothing else. Changing a budget's limit clears `lastAlert`. Setting a budget that is already over a threshold does not alert; the next expense save does. A start-day change can move the period key mid-period, which allows one repeated alert (accepted, tested). Progress on the budgets screen is live (`usePeriodTransactions`, `spentByCategory`, `periodTotals`).
 
 **Balance adjustment (FR-046).** "Adjust balance" on the account screen. The user enters the real balance. `createAdjustment` reads the account inside `runTransaction`, computes the difference with `adjustmentFor` (`src/domain/adjustment.ts`) from that fresh `balanceMinor`, and writes an adjustment with the matching direction plus the balance `increment`. A zero difference creates nothing and the screen says the balance already matches. An adjustment can be edited (amount, direction, date, note; not the account) and deleted from the transaction list; it is never counted as income or spending.
 

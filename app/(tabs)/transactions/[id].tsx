@@ -12,6 +12,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { useProfile } from '@/features/auth/profile-context';
 import { useTheme } from '@/theme';
 import { useCategories } from '@/features/categories/categories-context';
+import { useBudgetAlerts } from '@/features/budgets/use-budget-alerts';
 import {
   loadExpenseRefunds,
   loadTransaction,
@@ -38,6 +39,7 @@ export default function EditTransactionScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refunds, setRefunds] = useState<ExpenseRefunds | null>(null);
+  const checkAlerts = useBudgetAlerts();
 
   const uid = user?.uid;
   // Reload on focus, so coming back from the refund screen shows the new totals.
@@ -153,7 +155,11 @@ export default function EditTransactionScreen() {
             currency={currency}
             accounts={accounts.accounts}
             categories={categories.categories}
-            onSubmit={(input) => saveTransaction(uid, tx.id, currency, input)}
+            onSubmit={async (input) => {
+              const result = await saveTransaction(uid, tx.id, currency, input);
+              if (result.ok) checkAlerts(input);
+              return result;
+            }}
           />
         </>
       )}

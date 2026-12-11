@@ -18,6 +18,7 @@ import type { Category } from '@/domain/categories';
 import { DEFAULT_CATEGORIES, type CategoryKind } from '@/domain/default-categories';
 import { CATEGORY_COLOR_KEYS, type CategoryColorKey } from '@/theme/tokens';
 
+import { hasBudgetForCategory } from './budgets';
 import { db } from './firebase';
 import { write } from './write';
 
@@ -79,13 +80,14 @@ export function deleteCategory(uid: string, id: string): Promise<void> {
 }
 
 /**
- * True when any transaction uses the category (I-5, FR-031). M5, M6 and M8 add loans, budgets
- * and recurring rules to this check when they start referencing categories.
+ * True when any transaction uses the category (I-5, FR-031). M5 and M6 are covered (loans use transactions, budgets are checked here). M8 adds recurring rules to this check when they start referencing categories.
  */
 export async function isCategoryInUse(uid: string, id: string): Promise<boolean> {
   const transactions = collection(db, 'users', uid, 'transactions');
   const result = await getDocs(query(transactions, where('categoryId', '==', id), limit(1)));
-  return !result.empty;
+  if (!result.empty) return true;
+  // A category with a budget is archived, never deleted (I-5, M6).
+  return hasBudgetForCategory(uid, id);
 }
 
 /**

@@ -18,6 +18,18 @@
 
 ---
 
+## Session 13 — 2026-12-11 — M6 budgets and alerts
+
+**Goal:** Build M6: category budgets with live progress, the optional overall budget, alerts at 80 and 100 percent, in-app notices and local notifications.
+**Done:** `src/domain/budgets.ts` with progress (integer percent, remaining may be negative), `alertToFire` (one alert per threshold per period, highest wins, new period resets), `shouldEvaluateAlerts` and the budget form validator (FR-050, FR-051, FR-052, FR-053, FR-054, I-3). `src/data/budgets.ts`: save (document id is the category id or `overall`; a new limit clears `lastAlert`), delete, `getPeriodSpent` and `recordAlert` (re-reads inside `runTransaction`). `src/features/budgets/`: the alert evaluator called after an expense is created or edited, an always-shown in-app notice banner, a guarded `expo-notifications` wrapper, and permission requested when the first budget is saved (FR-092 for alerts). Budgets screens (list with progress bars, add, edit and remove) and a home entry. A category with a budget cannot be deleted. Rules require the id convention, an existing expense category and thresholds of 80 or 100, with 17 budget tests. `npm test` (222), `npm run test:rules` (138), typecheck, lint, prettier, `expo-doctor` and an Android export pass. The owner found on a phone that no alert fired: the category spent query had no `orderBy`, so Firestore wanted an index (`categoryId ASC, date ASC`) that does not exist, and the failure was swallowed. The query now sorts by date descending to match the existing index, failures warn in development, and a test covers the query shape. The owner then deployed the rules and verified the flows; FR-050 to FR-054 are `Done`.
+**Docs changed:** ARCHITECTURE.md (budget id convention, alert flow as built, in-use check, budget rules). ROADMAP.md (M6 tasks ticked, five rows `Done`). PLAYBOOK.md (M6 deploy, where things are, Expo Go notification note).
+**Decisions made:** none.
+**Mismatches found:** Mocked data-layer tests and the emulator do not catch a missing index, so the alert query bug above reached the phone; query shapes are now asserted in `src/data/__tests__/budgets.test.ts`. The old budget rules tests wrote to `budgets/doc1`, which the id rule now rejects; they were rewritten with category ids and a seeded expense category. ARCHITECTURE.md did not say how a category gets only one budget; the document id now does. `expo-notifications` was in D-013 but not installed; it is now, with its config plugin in `app.json`. FR-092 stays `Todo` because its reminder side belongs to M8.
+**Next:** Plan M7 (savings goals): confirm its owner steps in `docs/PLAYBOOK.md` first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 12 — 2026-12-11 — M5 loans and debts
 
 **Goal:** Build M5: loans (lent and borrowed), repayments with atomic totals, the debts overview, extended rules and tests.

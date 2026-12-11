@@ -12,6 +12,7 @@ import {
   serverTimestamp,
   setDoc,
   setLogLevel,
+  updateDoc,
   Timestamp,
   writeBatch,
 } from 'firebase/firestore';
@@ -157,7 +158,6 @@ const collections: Array<[string, () => Record<string, unknown>]> = [
   ['accounts', account],
   ['categories', category],
   ['transactions', () => transactions.income],
-  ['budgets', budget],
   ['goals', goal],
   ['goals/g1/contributions', contribution],
   ['recurring', recurring],
@@ -483,24 +483,74 @@ describe('transactions', () => {
 // ---------- budgets, goals, recurring, loans ----------
 
 describe('budgets', () => {
-  const create = (data: Record<string, unknown>) =>
-    setDoc(doc(alice(), path(ALICE, 'budgets')), data);
+  const budgetPath = (id: string) => `users/${ALICE}/budgets/${id}`;
+  const seedCategory = (id = 'cat1', over: Record<string, unknown> = {}) =>
+    seed(`users/${ALICE}/categories/${id}`, category(over));
+  const create = (id: string, data: Record<string, unknown>) =>
+    setDoc(doc(alice(), budgetPath(id)), data);
 
-  it('allows an overall budget with a null category', async () => {
-    await assertSucceeds(create(budget({ categoryId: null })));
+  it('allows a category budget whose id is the category id', async () => {
+    await seedCategory();
+    await assertSucceeds(create('cat1', budget()));
   });
 
-  it('allows lastAlert with a period key and threshold', async () => {
-    await assertSucceeds(create(budget({ lastAlert: { periodKey: '2026-12', threshold: 80 } })));
+  it('allows an overall budget with a null category and the id overall', async () => {
+    await assertSucceeds(create('overall', budget({ categoryId: null })));
+  });
+
+  it('rejects an id that is not the category id, so one budget per category', async () => {
+    await seedCategory();
+    await assertFails(create('some-other-id', budget()));
+    await assertFails(create('overall', budget()));
+    await assertFails(create('cat1', budget({ categoryId: null })));
+  });
+
+  it('rejects a budget for an income category or a category that does not exist', async () => {
+    await seedCategory('inc1', { kind: 'income' });
+    await assertFails(create('inc1', budget({ categoryId: 'inc1' })));
+    await assertFails(create('cat1', budget()));
+  });
+
+  it('allows lastAlert with a period key and a threshold of 80 or 100', async () => {
+    await seedCategory();
+    await assertSucceeds(
+      create('cat1', budget({ lastAlert: { periodKey: '2026-12', threshold: 80 } })),
+    );
+    await assertSucceeds(
+      create('cat1', budget({ lastAlert: { periodKey: '2026-12', threshold: 100 } })),
+    );
+    await assertSucceeds(create('cat1', budget({ lastAlert: null })));
+  });
+
+  it('allows recording an alert on an existing budget', async () => {
+    await seedCategory();
+    await seed(budgetPath('cat1'), budget());
+    await assertSucceeds(
+      updateDoc(doc(alice(), budgetPath('cat1')), {
+        lastAlert: { periodKey: '2026-12', threshold: 80 },
+      }),
+    );
   });
 
   it.each([
     ['zero limit', { limitMinor: 0 }],
     ['float limit', { limitMinor: 10.5 }],
     ['malformed lastAlert', { lastAlert: { periodKey: '2026-12' } }],
+    ['a threshold of 90', { lastAlert: { periodKey: '2026-12', threshold: 90 } }],
     ['extra field', { spentMinor: 100 }],
   ])('rejects %s', async (_name, over) => {
-    await assertFails(create(budget(over)));
+    await seedCategory();
+    await assertFails(create('cat1', budget(over)));
+  });
+
+  it('lets only the owner read, change or delete a budget', async () => {
+    await seedCategory();
+    await seed(budgetPath('cat1'), budget());
+    await assertFails(getDoc(doc(bob(), budgetPath('cat1'))));
+    await assertFails(getDoc(doc(anon(), budgetPath('cat1'))));
+    await assertFails(deleteDoc(doc(bob(), budgetPath('cat1'))));
+    await assertSucceeds(getDoc(doc(alice(), budgetPath('cat1'))));
+    await assertSucceeds(deleteDoc(doc(alice(), budgetPath('cat1'))));
   });
 });
 

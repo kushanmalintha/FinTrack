@@ -6,6 +6,7 @@ import { useAccounts } from '@/features/accounts/accounts-context';
 import { useAuth } from '@/features/auth/auth-context';
 import { useProfile } from '@/features/auth/profile-context';
 import { useCategories } from '@/features/categories/categories-context';
+import { useBudgetAlerts } from '@/features/budgets/use-budget-alerts';
 import { addTransaction } from '@/features/transactions/actions';
 import { TransactionForm } from '@/features/transactions/TransactionForm';
 
@@ -14,6 +15,7 @@ export default function NewTransactionScreen() {
   const profile = useProfile();
   const accounts = useAccounts();
   const categories = useCategories();
+  const checkAlerts = useBudgetAlerts();
   if (
     !user ||
     profile.status !== 'ready' ||
@@ -45,7 +47,11 @@ export default function NewTransactionScreen() {
         currency={currency}
         accounts={accounts.accounts}
         categories={categories.categories}
-        onSubmit={(input) => addTransaction(user.uid, currency, input)}
+        onSubmit={async (input) => {
+          const result = await addTransaction(user.uid, currency, input);
+          if (result.ok) checkAlerts(input);
+          return result;
+        }}
       />
     </Screen>
   );

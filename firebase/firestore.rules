@@ -317,20 +317,25 @@ service cloud.firestore {
                    && d.lastAlert.keys().hasOnly(['periodKey', 'threshold'])
                    && d.lastAlert.keys().hasAll(['periodKey', 'threshold'])
                    && str(d.lastAlert.periodKey, 7, 7)
-                   && d.lastAlert.threshold is int);
+                   && d.lastAlert.threshold in [80, 100]);
       }
 
-      function validBudget(d) {
+      // The document id is the category id, or `overall` for the overall budget, so a category
+      // can have only one budget. A category budget needs an existing expense category.
+      function validBudget(d, budgetId) {
         return d.keys().hasAll(['categoryId', 'limitMinor'])
                && d.keys().hasOnly(['categoryId', 'limitMinor', 'lastAlert'])
-               && (d.categoryId == null || id(d.categoryId))
                && positiveMinor(d.limitMinor)
-               && validLastAlert(d);
+               && validLastAlert(d)
+               && ((d.categoryId == null && budgetId == 'overall')
+                   || (d.categoryId != null && id(d.categoryId) && budgetId == d.categoryId
+                       && get(/databases/$(database)/documents/users/$(uid)/categories/$(d.categoryId))
+                            .data.kind == 'expense'));
       }
 
       match /budgets/{budgetId} {
         allow read: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validBudget(next());
+        allow create, update: if isOwner(uid) && validBudget(next(), budgetId);
         allow delete: if isOwner(uid);
       }
 

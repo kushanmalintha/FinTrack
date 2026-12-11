@@ -60,9 +60,9 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M6 — Budgets and alerts
 
-- [ ] Category budgets and progress
-- [ ] Alert evaluation and local notifications
-- [ ] Optional overall budget
+- [x] Category budgets and progress
+- [x] Alert evaluation and local notifications
+- [x] Optional overall budget
 
 ## M7 — Savings goals
 
@@ -120,11 +120,11 @@ Every requirement in the PRD must have exactly one row here.
 | FR-046 | M4 | Done |
 | FR-047 | M4 | Done |
 | FR-048 | M4 | Done |
-| FR-050 | M6 | Todo |
-| FR-051 | M6 | Todo |
-| FR-052 | M6 | Todo |
-| FR-053 | M6 | Todo |
-| FR-054 | M6 | Todo |
+| FR-050 | M6 | Done |
+| FR-051 | M6 | Done |
+| FR-052 | M6 | Done |
+| FR-053 | M6 | Done |
+| FR-054 | M6 | Done |
 | FR-060 | M7 | Todo |
 | FR-061 | M7 | Todo |
 | FR-062 | M7 | Todo |

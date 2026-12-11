@@ -124,6 +124,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
+      <Button title="Budgets" variant="secondary" onPress={() => router.push('/budgets')} />
       <Button title="Debts and loans" variant="secondary" onPress={() => router.push('/loans')} />
       <Button
         title="Manage categories"
