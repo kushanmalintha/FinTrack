@@ -376,6 +376,7 @@ functions the home screen and budgets use, so the numbers cannot disagree.
 - Totals match the home screen and budgets for the same period.
 - Refunds reduce spending; transfers, adjustments and loans do not appear.
 - Charts are legible in both themes.
+- No rules deploy is needed for this milestone. Reports is opened with the "Reports" button on the home screen. Use Previous and Next to change the period; the six-period chart ends at the period you pick and highlights it. If the app was already running, restart Expo (`npx expo start -c`) after pulling, because two new native modules (`react-native-svg`, `expo-linear-gradient`) are bundled in Expo Go and need a fresh bundle.
 
 **Commit:** `feat(reports): spending and trend charts [FR-080]`.
 

@@ -431,6 +431,15 @@ export function subscribePeriodTransactions(
   );
 }
 
+/**
+ * Every transaction in a date range, once (not live). Reports read the six periods of the trend
+ * with this: one date-range query, no composite index, the same shape as the period listener.
+ */
+export async function getRangeTransactions(uid: string, range: DateRange): Promise<Transaction[]> {
+  const snapshot = await getDocs(query(transactionsCollection(uid), ...rangeConstraints(range)));
+  return snapshot.docs.map((d) => toTransaction(d.id, d.data()));
+}
+
 type Source = {
   constraints: QueryConstraint[];
   cursor: QueryDocumentSnapshot | null;

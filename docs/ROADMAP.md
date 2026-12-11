@@ -4,7 +4,7 @@
 > **Does not contain:** requirement wording (PRD.md). Requirements appear here by ID only.
 > **Last updated:** 2026-12-11
 
-**Current milestone:** M8
+**Current milestone:** M9
 
 **Status values:** `Todo`, `In progress`, `Done`, `Deferred`.
 A requirement becomes `Done` only when it works on a device and its tests pass. A milestone has no status of its own: it is done when every requirement mapped to it is `Done`.
@@ -76,10 +76,10 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M9 — Reports and charts
 
-- [ ] Install and configure `react-native-gifted-charts` (D-016)
-- [ ] Category spending chart for a budget period
-- [ ] Income versus expense chart for the last 6 budget periods
-- [ ] Budget period selector
+- [x] Install and configure `react-native-gifted-charts` (D-016)
+- [x] Category spending chart for a budget period
+- [x] Income versus expense chart for the last 6 budget periods
+- [x] Budget period selector
 
 ## M10 — Settings, polish and release
 
@@ -133,9 +133,9 @@ Every requirement in the PRD must have exactly one row here.
 | FR-072 | M8 | Done |
 | FR-073 | M8 | Done |
 | FR-074 | M8 | Done |
-| FR-080 | M9 | Todo |
-| FR-081 | M9 | Todo |
-| FR-082 | M9 | Todo |
+| FR-080 | M9 | Done |
+| FR-081 | M9 | Done |
+| FR-082 | M9 | Done |
 | FR-090 | M10 | Todo |
 | FR-091 | M10 | Todo |
 | FR-092 | M8 | Done |

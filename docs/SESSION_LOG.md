@@ -18,6 +18,18 @@
 
 ---
 
+## Session 16 — 2026-12-11 — M9 reports and charts
+
+**Goal:** Build M9: spending by category for a selected budget period, income against expenses over six periods, and a period selector.
+**Done:** `react-native-gifted-charts` 1.4.83 installed with `react-native-svg` 15.16.0 and `expo-linear-gradient` 58.0.4 (peers checked against `npm view` and the SDK 58 bundled versions; D-016). `src/domain/reports.ts` built on `periodTotals` and `spentByCategory` (`categorySpending`, `chartSlices`, `trendPeriods`, `trendFor`, largest-remainder percentages) with tests, including the 24th/25th boundary for start day 25, refund netting, over-refunded categories, year rollover, and that report totals equal the home and budgets functions (FR-080, FR-081, FR-082). `getRangeTransactions` and `useRangeTransactions` for the six-period read, with a test pinning the query shape. `PeriodStepper`, the donut, the list, the grouped bar chart with a table of the same figures, the Reports screen and a home entry. The trend ends at the selected period, as the owner chose. `npm test` (335), `npm run test:rules` (164), typecheck, lint, prettier, `expo-doctor` (20 of 20) and an Android export pass. The owner verified the flows on a phone; FR-080 to FR-082 are `Done`.
+**Docs changed:** ARCHITECTURE.md (chart library versions and peers, reports section). ROADMAP.md (M9 tasks ticked, three rows In progress, current milestone). PLAYBOOK.md (M9 notes).
+**Decisions made:** none.
+**Mismatches found:** D-016 said peer dependencies would be confirmed at M9; they are now recorded in ARCHITECTURE.md. The transactions screen still has its own inline period controls; only the reports screen uses the new `PeriodStepper`.
+**Next:** Plan M10 (settings, polish and release), whose owner steps (Play account, privacy policy, icons) need confirming first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 15 — 2026-12-11 — M8 recurring bills and reminders
 
 **Goal:** Build M8: recurring income and expense rules, the idempotent catch-up on launch and foreground, and local reminders.
