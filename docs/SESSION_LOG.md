@@ -18,6 +18,20 @@
 
 ---
 
+## Session 18 — 2026-12-11 — M10 settings, deletion, accessibility, APK config
+
+**Goal:** Build M10: theme and profile settings, in-app account deletion, an accessibility and dark-mode pass, a free-plan check and the build configuration, for a personal-use APK.
+**Done:** The owner said the app is only for personal use, so D-027 records an APK built with EAS (no Play Store, privacy-policy link or store pages). Theme setting (FR-090): `updateThemePreference`, Settings chips, and `ProfileProvider` applies it with `Appearance.setColorScheme`, so no screen changed. Profile (FR-091): `validateDisplayName` with tests, `updateDisplayName`, a name field in Settings. Account deletion (FR-005): `planDeletion` (pure, tested), `deleteAllUserData`, `reauthenticateWithPassword`, `deleteSignedInUser`, the `deleteAccount` action and `app/(tabs)/delete-account.tsx`. A rules test runs the whole plan against `firestore.rules` and shows the wrong order is refused; no rules change. Accessibility (NFR-005): contrast tests for both themes (all pairs pass, text 4.5:1, icons 3:1), titles announced as headings, list rows wrap at large font sizes instead of truncating, a missing role on the filter-sheet backdrop, a fixed label width made a minimum. No raw colours outside `src/theme` except the button shadow and sheet backdrop. `eas.json` (`preview` APK, `production` bundle) and `versionCode`; the exported bundle contains no sample-data tool strings. Free-plan estimate and privacy notes in ARCHITECTURE.md (NFR-006, NFR-007). `npm test` (401), `npm run test:rules` (166), typecheck, lint, prettier and an Android export pass.
+**Follow-up (same day):** at the owner's request the sample-data tools were removed from Settings; `src/dev/` stays unused.
+**Bug fixed (same day):** saving a setting sent the user back to the home screen, because `subscribeProfile` reported "missing" for any snapshot with an unconfirmed write, which removed the app routes. Now only the first profile waits for server confirmation; edits show at once. Test in `src/data/__tests__/users.test.ts`.
+**Docs changed:** DECISIONS.md (D-027). PRD.md (FR-005 wording). ROADMAP.md (M10 tasks ticked and reworded, six rows In progress, current milestone). PLAYBOOK.md (M10 section rewritten for the APK). ARCHITECTURE.md (account deletion as built, theming, section 9 release and cost).
+**Decisions made:** D-027.
+**Mismatches found:** FR-005 and the M10 task named Google Play; both reworded after the owner's answer. NFR-009 is still `P` and In progress from M9.5. Not run on a device: theme switching, the deletion flow end to end, and the APK.
+**Next:** The owner follows the M10 checklist in PLAYBOOK.md (theme, delete a test account, large font, EAS env values and `eas build --profile preview`, install the APK), then marks FR-005, FR-090, FR-091 and NFR-005 to NFR-007 `Done`, confirms NFR-009 as `C`, and tags `v1.0.0`.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 17 — 2026-12-11 — M9.5 navigation and UX polish
 
 **Goal:** Before M10, fix the owner's usability notes: too many buttons on home, no back buttons, save and cancel stacked, and transaction history pushed down by three filter rows.

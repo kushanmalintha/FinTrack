@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { AppText } from '@/components/AppText';
@@ -6,30 +7,30 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { Screen } from '@/components/Screen';
 import { StartDayPicker } from '@/components/StartDayPicker';
+import { TextField } from '@/components/TextField';
 import { CURRENCIES } from '@/domain/currencies';
+import type { ThemePreference } from '@/domain/profile';
 import { useAccounts } from '@/features/accounts/accounts-context';
 import { useAuth } from '@/features/auth/auth-context';
 import { useProfile } from '@/features/auth/profile-context';
-import { useCategories } from '@/features/categories/categories-context';
 import {
   changeBudgetStartDay,
   changeCurrency,
+  changeDisplayName,
+  changeThemePreference,
   isCurrencyLocked,
 } from '@/features/settings/actions';
+import { useTheme } from '@/theme';
 
-// Sample-data tools exist only in development builds: the require is removed from release
-// bundles because `__DEV__` is a compile-time constant.
-const DevTools: typeof import('@/dev/DevTools').DevTools | null = __DEV__
-  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require('@/dev/DevTools').DevTools
-  : null;
-
-/** A minimal settings screen. The full one (theme, profile, sign-out) arrives in M10. */
+/** Profile (FR-091), appearance (FR-090), budget period, currency and account deletion (FR-005). */
 export default function SettingsScreen() {
+  const router = useRouter();
   const { user } = useAuth();
   const profile = useProfile();
+  const { colors } = useTheme();
   const accounts = useAccounts();
-  const categories = useCategories();
+  const [name, setName] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | undefined>();
   const [startDay, setStartDay] = useState<number | null>(null);
   const [currency, setCurrency] = useState<string | null>(null);
   const [locked, setLocked] = useState<boolean | null>(null);
@@ -52,6 +53,7 @@ export default function SettingsScreen() {
     return <CenteredMessage loading />;
   }
   const saved = profile.profile;
+  const nameValue = name ?? saved.displayName;
   const day = startDay ?? saved.budgetStartDay;
   const code = currency ?? saved.currency;
 
@@ -68,6 +70,56 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <AppText variant="title">Settings</AppText>
+
+      <AppText variant="subtitle" bold>
+        Profile
+      </AppText>
+      <TextField
+        label="Display name"
+        value={nameValue}
+        onChangeText={(v) => {
+          setName(v);
+          setNameError(undefined);
+        }}
+        error={nameError}
+        maxLength={50}
+        autoCapitalize="words"
+      />
+      <AppText tone="secondary">Currency: {saved.currency}</AppText>
+      <Button
+        title="Save name"
+        loading={busy}
+        disabled={nameValue.trim() === saved.displayName}
+        onPress={async () => {
+          setBusy(true);
+          setMessage(undefined);
+          const result = await changeDisplayName(uid, nameValue);
+          setBusy(false);
+          if (result.ok) {
+            setName(null);
+            setMessage({ text: 'Name saved.', error: false });
+          } else if (result.fieldErrors?.displayName) {
+            setNameError(result.fieldErrors.displayName);
+          } else {
+            setMessage({ text: result.error ?? '', error: true });
+          }
+        }}
+      />
+
+      <AppText variant="subtitle" bold>
+        Appearance
+      </AppText>
+      <ChoiceChips<ThemePreference>
+        label="Theme"
+        options={[
+          { value: 'system', label: 'System' },
+          { value: 'light', label: 'Light' },
+          { value: 'dark', label: 'Dark' },
+        ]}
+        value={saved.themePreference}
+        disabled={busy}
+        onChange={(pref) => run(() => changeThemePreference(uid, pref), 'Theme saved.')}
+      />
 
       <AppText variant="subtitle" bold>
         Budget period
@@ -128,9 +180,18 @@ export default function SettingsScreen() {
         </AppText>
       ) : null}
 
-      {DevTools ? (
-        <DevTools uid={uid} accounts={accounts.accounts} categories={categories.categories} />
-      ) : null}
+      <AppText variant="subtitle" bold>
+        Account
+      </AppText>
+      <AppText tone="secondary">
+        Permanently delete your account and all your data. This cannot be undone.
+      </AppText>
+      <Button
+        title="Delete account"
+        variant="secondary"
+        textColor={colors.danger}
+        onPress={() => router.push('/delete-account')}
+      />
     </Screen>
   );
 }

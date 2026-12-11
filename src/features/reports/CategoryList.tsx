@@ -29,7 +29,7 @@ export function CategoryList({ rows, excessRefundsMinor, currency }: Props) {
         >
           <CategoryIcon icon={row.icon} color={row.color} />
           <View style={{ flex: 1 }}>
-            <AppText bold numberOfLines={1}>
+            <AppText bold>
               {row.name}
               {row.archived ? ' (archived)' : ''}
             </AppText>

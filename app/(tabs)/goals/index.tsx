@@ -53,7 +53,7 @@ export default function GoalsScreen() {
         }}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
-          <AppText bold numberOfLines={1} style={{ flex: 1 }}>
+          <AppText bold style={{ flex: 1 }}>
             {goal.name}
           </AppText>
           <AppText tone="secondary">{done ? 'Completed' : `${percent}%`}</AppText>

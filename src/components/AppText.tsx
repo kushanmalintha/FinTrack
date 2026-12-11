@@ -18,6 +18,7 @@ export function AppText({ variant = 'body', tone = 'default', bold, style, ...re
   }[tone];
   return (
     <Text
+      accessibilityRole={variant === 'title' || variant === 'subtitle' ? 'header' : undefined}
       {...rest}
       style={[
         { color, fontSize: fontSize[variant] },

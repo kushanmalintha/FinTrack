@@ -43,11 +43,9 @@ export function ListRow({
     >
       {left}
       <View style={styles.text}>
-        <AppText bold numberOfLines={1}>
-          {title}
-        </AppText>
+        <AppText bold>{title}</AppText>
         {subtitle ? (
-          <AppText variant="caption" tone="secondary" numberOfLines={1}>
+          <AppText variant="caption" tone="secondary">
             {subtitle}
           </AppText>
         ) : null}

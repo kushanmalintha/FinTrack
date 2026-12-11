@@ -17,6 +17,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { readFileSync } from 'fs';
+import { planDeletion, type DeletionSnapshot } from '../../src/domain/account-deletion';
 import { DEFAULT_CATEGORIES } from '../../src/domain/default-categories';
 import { resolve } from 'path';
 
@@ -1275,4 +1276,115 @@ describe('loans and repayments', () => {
     batch.update(doc(db, docPath), data);
     return batch.commit();
   }
+});
+
+// ---------- Account deletion (FR-005) ----------
+
+describe('account deletion order', () => {
+  const at = (...segments: string[]) => `users/${ALICE}/${segments.join('/')}`;
+
+  /** A user with refunds, a loan with repayments, a goal with contributions and plain data. */
+  async function seedEverything(): Promise<DeletionSnapshot> {
+    await seed(`users/${ALICE}`, plain(profile()));
+    await seed(at('accounts', 'acc1'), plain(account()));
+    await seed(at('categories', 'cat1'), category());
+    await seed(at('budgets', 'cat1'), budget());
+    await seed(at('budgets', 'overall'), budget({ categoryId: null }));
+    await seed(at('recurring', 'rule1'), plain(recurring()));
+    await seed(at('transactions', 'inc1'), plain(transactions.income));
+    await seed(at('transactions', 'exp1'), plain({ ...transactions.expense, refundedMinor: 1500 }));
+    for (const [id, amount] of [
+      ['ref1', 1000],
+      ['ref2', 500],
+    ] as const) {
+      await seed(
+        at('transactions', id),
+        plain({ ...transactions.refund, refundOfId: 'exp1', amountMinor: amount }),
+      );
+    }
+    await seed(at('loans', 'loan1'), plain(loan({ repaidMinor: 15000 })));
+    await seed(
+      at('transactions', 'loan1_principal'),
+      plain({ ...transactions.loan, amountMinor: 20000, loanId: 'loan1' }),
+    );
+    for (const [id, amount] of [
+      ['rep1', 10000],
+      ['rep2', 5000],
+    ] as const) {
+      await seed(
+        at('transactions', id),
+        plain({ ...transactions.loanRepayment, loanId: 'loan1', amountMinor: amount }),
+      );
+    }
+    await seed(at('goals', 'goal1'), plain(goal({ savedMinor: 2000 })));
+    await seed(at('goals', 'goal1', 'contributions', 'con1'), plain(contribution()));
+    await seed(at('goals', 'goal1', 'contributions', 'con2'), plain(contribution()));
+    const tx = (id: string, type: string, amountMinor: number, extra = {}) => ({
+      id,
+      type,
+      amountMinor,
+      refundOfId: null,
+      refundedMinor: 0,
+      loanId: null,
+      ...extra,
+    });
+    return {
+      transactions: [
+        tx('inc1', 'income', 2500),
+        tx('exp1', 'expense', 2500, { refundedMinor: 1500 }),
+        tx('ref1', 'refund', 1000, { refundOfId: 'exp1' }),
+        tx('ref2', 'refund', 500, { refundOfId: 'exp1' }),
+        tx('loan1_principal', 'loan', 20000, { loanId: 'loan1' }),
+        tx('rep1', 'loanRepayment', 10000, { loanId: 'loan1' }),
+        tx('rep2', 'loanRepayment', 5000, { loanId: 'loan1' }),
+      ],
+      loans: [{ id: 'loan1', principalMinor: 20000, repaidMinor: 15000 }],
+      goals: [{ id: 'goal1', contributionIds: ['con1', 'con2'] }],
+      accountIds: ['acc1'],
+      categoryIds: ['cat1'],
+      budgetIds: ['cat1', 'overall'],
+      recurringIds: ['rule1'],
+    };
+  }
+
+  it('lets the whole plan run under the rules and leaves nothing behind', async () => {
+    const snapshot = await seedEverything();
+    const db = alice();
+    for (const step of planDeletion(snapshot)) {
+      const batch = writeBatch(db);
+      for (const op of step) {
+        const ref = op.path.length === 0 ? doc(db, `users/${ALICE}`) : doc(db, at(...op.path));
+        if (op.kind === 'delete') batch.delete(ref);
+        else batch.update(ref, op.stamp ? { ...op.data, updatedAt: serverTimestamp() } : op.data);
+      }
+      await assertSucceeds(batch.commit());
+    }
+    await env.withSecurityRulesDisabled(async (context) => {
+      const check = context.firestore();
+      for (const p of [
+        `users/${ALICE}`,
+        at('accounts', 'acc1'),
+        at('categories', 'cat1'),
+        at('budgets', 'overall'),
+        at('recurring', 'rule1'),
+        at('transactions', 'exp1'),
+        at('transactions', 'ref1'),
+        at('transactions', 'rep2'),
+        at('transactions', 'loan1_principal'),
+        at('loans', 'loan1'),
+        at('goals', 'goal1'),
+        at('goals', 'goal1', 'contributions', 'con2'),
+      ]) {
+        expect((await getDoc(doc(check, p))).exists()).toBe(false);
+      }
+    });
+  });
+
+  it('would refuse the same deletes in the wrong order', async () => {
+    await seedEverything();
+    const db = alice();
+    await assertFails(deleteDoc(doc(db, at('transactions', 'exp1')))); // it still has refunds
+    await assertFails(deleteDoc(doc(db, at('loans', 'loan1')))); // it still has repayments
+    await assertFails(deleteDoc(doc(db, at('goals', 'goal1', 'contributions', 'con1'))));
+  });
 });

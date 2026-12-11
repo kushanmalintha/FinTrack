@@ -50,3 +50,15 @@ export function fallbackDisplayName(displayName: string | null, email: string | 
   const local = email?.split('@')[0]?.trim();
   return local ? local : 'FinTrack user';
 }
+
+export type DisplayNameResult = { ok: true; name: string } | { ok: false; error: string };
+
+/** Validates a display name edit (FR-091). It matches the rule: 1 to 50 characters. */
+export function validateDisplayName(input: string): DisplayNameResult {
+  const name = input.trim();
+  if (name === '') return { ok: false, error: 'Enter a name' };
+  if (name.length > DISPLAY_NAME_MAX) {
+    return { ok: false, error: `Use at most ${DISPLAY_NAME_MAX} characters` };
+  }
+  return { ok: true, name };
+}

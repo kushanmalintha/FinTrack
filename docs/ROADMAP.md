@@ -4,7 +4,7 @@
 > **Does not contain:** requirement wording (PRD.md). Requirements appear here by ID only.
 > **Last updated:** 2026-12-11
 
-**Current milestone:** M9.5 (then M10)
+**Current milestone:** M10
 
 **Status values:** `Todo`, `In progress`, `Done`, `Deferred`.
 A requirement becomes `Done` only when it works on a device and its tests pass. A milestone has no status of its own: it is done when every requirement mapped to it is `Done`.
@@ -90,11 +90,11 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M10 — Settings, polish and release
 
-- [ ] Theme setting, profile editing
-- [ ] In-app account deletion
-- [ ] Accessibility pass and dark-mode pass on every screen
-- [ ] Verify Firebase usage fits the free plan
-- [ ] Android release build and Play Console internal testing
+- [x] Theme setting, profile editing
+- [x] In-app account deletion
+- [x] Accessibility pass and dark-mode pass on every screen
+- [x] Verify Firebase usage fits the free plan
+- [x] Android APK build for personal use (D-027)
 
 ## Requirement traceability
 
@@ -106,7 +106,7 @@ Every requirement in the PRD must have exactly one row here.
 | FR-002 | M1 | Deferred |
 | FR-003 | M1 | Done |
 | FR-004 | M1 | Done |
-| FR-005 | M10 | Todo |
+| FR-005 | M10 | In progress |
 | FR-010 | M1 | Done |
 | FR-011 | M2 | Done |
 | FR-012 | M3 | Done |
@@ -143,8 +143,8 @@ Every requirement in the PRD must have exactly one row here.
 | FR-080 | M9 | Done |
 | FR-081 | M9 | Done |
 | FR-082 | M9 | Done |
-| FR-090 | M10 | Todo |
-| FR-091 | M10 | Todo |
+| FR-090 | M10 | In progress |
+| FR-091 | M10 | In progress |
 | FR-092 | M8 | Done |
 | FR-100 | M1 | Done |
 | FR-110 | M5 | Done |
@@ -156,8 +156,8 @@ Every requirement in the PRD must have exactly one row here.
 | NFR-002 | M1 | Done |
 | NFR-003 | M0 | Done |
 | NFR-004 | M3 | Done |
-| NFR-005 | M10 | Todo |
-| NFR-006 | M10 | Todo |
-| NFR-007 | M10 | Todo |
+| NFR-005 | M10 | In progress |
+| NFR-006 | M10 | In progress |
+| NFR-007 | M10 | In progress |
 | NFR-008 | M0 | Done |
 | NFR-009 | M9.5 | In progress |

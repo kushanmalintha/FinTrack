@@ -32,7 +32,7 @@ A single individual per account. Each user's data is private to them. No sharing
 | FR-002 | The user can sign in with Google. Not in v1 (D-026). | C |
 | FR-003 | The user can reset a forgotten password by email. | C |
 | FR-004 | The user can sign out. The session persists across app restarts until sign-out. | C |
-| FR-005 | The user can permanently delete their account and all their data from inside the app (Google Play requires an in-app deletion path for apps with account creation; verify at release). | C |
+| FR-005 | The user can permanently delete their account and all their data from inside the app. | C |
 
 ### 4.2 Onboarding and defaults
 

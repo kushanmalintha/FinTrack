@@ -227,7 +227,7 @@ transactions that is excluded from release builds.
 - Generate sample data; the list pages smoothly and filters work.
 - The currency can no longer be changed after the first transaction.
 - Read the transaction code in `src/data` and its tests yourself. Then deploy rules and indexes with `firebase deploy --only firestore:rules,firestore:indexes`. The indexes take a few minutes to build; wait until the Firebase console shows them as Enabled before testing the account, category and type filters.
-- Settings (budget start day, currency, and the sample-data buttons) is opened from the home screen. The sample-data buttons appear only when running with `npx expo start`, not in release builds.
+- Settings (budget start day, currency) is opened from More. The sample-data buttons that M3 added were removed from Settings later.
 
 **Commit:** `feat(transactions): add, edit, delete, transfers, periods [FR-040]`.
 
@@ -405,32 +405,33 @@ route URL working, and update ARCHITECTURE.md for the new route layout in the sa
 ### M10 — Settings, polish and release
 
 **Before you start (owner)**
-- Create a Google Play developer account. For a new personal account, check the current testing requirements early (a closed test with a minimum number of testers for a minimum period may be needed before production), because they affect your release date.
-- Write a privacy policy and host it at a public web address. Prepare the account deletion information page that Play currently requires for apps with account creation (verify the current policy).
-- Prepare the app icon, splash screen and store screenshots.
-- Create the app in Play Console with the package id from D-020.
+- The app is for your own phone (D-027), so there is no Play Console, privacy policy or store listing to prepare.
+- Create a free Expo account and run `npx eas-cli login` (once).
+- Set the six Firebase values on EAS (copy them from your `.env`, because the file is not uploaded). For each one: `npx eas-cli env:create --environment preview --name EXPO_PUBLIC_FIREBASE_API_KEY --value "..." --visibility plaintext`, and the same for `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._STORAGE_BUCKET`, `..._MESSAGING_SENDER_ID` and `..._APP_ID`.
+- Optional: replace the placeholder images in `assets/images` with your own icon and splash.
 
 **Prompt for Claude Code**
 
 ```text
 We are starting M10. Plan first and wait for my approval. Implement every M10 task in ROADMAP.md.
 Account deletion must remove every subcollection and then the auth user, including the
-re-authentication step in ARCHITECTURE.md. Configure app.json and eas.json for preview and
-production profiles. Do not run any eas build or firebase deploy command yourself.
+re-authentication step in ARCHITECTURE.md. Configure app.json and eas.json for the APK (D-027).
+Do not run any eas build or firebase deploy command yourself.
 Run an accessibility and dark-mode pass over every screen and list what you changed.
 ```
 
-**Claude Code implements:** theme and profile settings, in-app account deletion, accessibility fixes, release configuration (version codes, build profiles), removal of dev-only tools from release builds.
+**Claude Code implements:** theme and profile settings, in-app account deletion with its rules test, the accessibility pass and contrast tests, `eas.json`, the version code, and a check that development tools are not in the release bundle.
 
 **You verify**
-- Delete a test account; the Firestore console shows no remaining data for that user.
-- Every screen works in dark mode and with a larger system font.
-- Firebase usage in the console is well inside the free plan limits.
-- Run `eas build --platform android --profile production`, upload the bundle to an internal testing track in Play Console, and install it from there.
-- Open the Play-installed build and check email sign-in, notifications and every screen once more. Release builds can behave differently from Expo Go.
-- Complete the Play data safety form and the store listing.
+- Settings: change the theme to Light, Dark and System; the whole app follows at once and keeps it after a restart. Edit your display name; the greeting on Home changes.
+- Delete a test account that has a refund, a loan with repayments, a goal with contributions and a recurring rule. The app returns to sign-in. The Firebase console shows no data under that user and no user in Authentication. A wrong password deletes nothing.
+- Every screen works in dark mode and with a larger system font (Android Settings, Display, Font size).
+- No rules deploy is needed for this milestone (the rules did not change).
+- Build and install: `npx eas-cli build --platform android --profile preview`, then download the APK from the link and install it on your phone.
+- In the installed APK check email sign-in, a notification (a recurring-bill reminder), and every tab once more. Release builds can behave differently from Expo Go.
+- After a few days, open the Usage tab in the Firebase console; reads, writes and deletes are far inside the free plan.
 
-**Commit:** `feat(settings): release readiness [FR-005]`. Tag the release, for example `v1.0.0`.
+**Commit:** `feat(settings): theme, profile, account deletion [FR-005]`, then `chore(release): apk build config [NFR-006]`. Tag the release, for example `v1.0.0`.
 
 ---
 

@@ -119,7 +119,7 @@ export function TrendChart({ points, selectedIndex, currency, exponent }: Props)
               variant="caption"
               bold={i === selectedIndex}
               tone={i === selectedIndex ? undefined : 'secondary'}
-              style={{ width: 52 }}
+              style={{ minWidth: 52 }}
             >
               {p.label}
             </AppText>

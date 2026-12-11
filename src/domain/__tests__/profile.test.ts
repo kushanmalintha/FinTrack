@@ -1,4 +1,4 @@
-import { buildProfile, fallbackDisplayName } from '../profile';
+import { buildProfile, fallbackDisplayName, validateDisplayName } from '../profile';
 
 describe('buildProfile', () => {
   it('stores the chosen budget start day', () => {
@@ -47,5 +47,20 @@ describe('fallbackDisplayName', () => {
 
   it('uses a default when nothing is available', () => {
     expect(fallbackDisplayName(null, null)).toBe('FinTrack user');
+  });
+});
+
+describe('validateDisplayName', () => {
+  it('trims the name', () => {
+    expect(validateDisplayName('  Kushan ')).toEqual({ ok: true, name: 'Kushan' });
+  });
+
+  it('refuses an empty name', () => {
+    expect(validateDisplayName('   ')).toEqual({ ok: false, error: 'Enter a name' });
+  });
+
+  it('allows 50 characters and refuses 51, as the rules do', () => {
+    expect(validateDisplayName('a'.repeat(50)).ok).toBe(true);
+    expect(validateDisplayName('a'.repeat(51)).ok).toBe(false);
   });
 });

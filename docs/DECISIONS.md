@@ -229,3 +229,12 @@
 - **Why:** The owner prefers Expo Go and does not want the Android SDK and development-build setup. Expo Go cannot load the native Google Sign-In module.
 - **Consequences:** Firebase is configured from the Web app config values in `.env`; no `google-services.json`, SHA-1 fingerprints or web OAuth client id are needed for development. The Expo SDK version must match the Expo Go version on the test device. Adding Google sign-in or any custom native module later needs a development build and a new decision. The release build (M10) still uses EAS Build.
 - **Rejected:** Browser-based OAuth with `expo-auth-session`. Expo Go first and native Google sign-in later. Keeping development builds (D-017).
+
+## D-027 — Personal distribution by sideloaded APK
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+- **Decision:** v1 is for the owner's personal use. It is installed from an APK built with EAS Build (`preview` profile, internal distribution). It is not published on Google Play. The app has no privacy-policy link.
+- **Why:** The owner said the APK is only for personal use.
+- **Consequences:** No Play Console, store listing, data safety form, privacy-policy page or account-deletion web page in v1. FR-005 stays, because deleting the user's own data is still a requirement (NFR-007). An `app-bundle` `production` profile is kept in `eas.json` for later. Publishing on Google Play needs a new decision and those store steps.
+- **Rejected:** Internal testing on Google Play.

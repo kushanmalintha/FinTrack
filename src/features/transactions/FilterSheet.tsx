@@ -44,7 +44,12 @@ export function FilterSheet({
   const { colors } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close filters" style={styles.backdrop} onPress={onClose} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close filters"
+        style={styles.backdrop}
+        onPress={onClose}
+      />
       <SafeAreaView
         edges={['bottom']}
         style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}

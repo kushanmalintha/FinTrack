@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Appearance } from 'react-native';
 
 import { subscribeProfile } from '@/data/users';
 import type { UserProfile } from '@/domain/profile';
@@ -42,6 +43,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     );
   }, [uid, key]);
 
+  // The theme preference (FR-090) sets the app's colour scheme, so every screen, the status bar and
+  // the native pickers follow it through `useColorScheme`. "system" hands control back to the OS.
+  const preference = themePreferenceOf(result, key);
+  useEffect(() => {
+    Appearance.setColorScheme(
+      preference === 'light' || preference === 'dark' ? preference : 'auto',
+    );
+  }, [preference]);
+
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const value = useMemo<ProfileContextValue>(() => {
@@ -54,6 +64,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [uid, key, result, retry]);
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+function themePreferenceOf(
+  result: { key: string; state: ProfileState } | null,
+  key: string,
+): string | null {
+  return result?.key === key && result.state.status === 'ready'
+    ? result.state.profile.themePreference
+    : null;
 }
 
 export function useProfile(): ProfileContextValue {
