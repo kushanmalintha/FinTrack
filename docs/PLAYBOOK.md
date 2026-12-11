@@ -250,7 +250,8 @@ expense deletion guard with tests, including two refunds that together exceed th
 - Refund part of an expense; the account balance rises and the category spending falls in the period of the refund date.
 - A refund larger than the expense is rejected.
 - An expense with a refund cannot be deleted until the refund is.
-- Deploy the updated rules.
+- Deploy the updated rules first: `firebase deploy --only firestore:rules`. The refund checks live in the rules, so refunds fail until they are deployed.
+- "Adjust balance" is on the account's edit screen; "Record refund" is on an expense's edit screen.
 
 **Commit:** `feat(transactions): adjustments and refunds [FR-046]`.
 

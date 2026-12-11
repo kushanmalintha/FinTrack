@@ -195,12 +195,55 @@ service cloud.firestore {
                    || ((d.type == 'loan' || d.type == 'loanRepayment') && validLoanTx(d)));
       }
 
+      // ---- Refunds (I-6, FR-047, FR-048) ----
+      // The expense's refundedMinor must change by exactly the refund's amount in the same write,
+      // which getAfter() sees because the app writes both in one transaction. A refund therefore
+      // cannot push the total past the expense's amount (validExpense caps refundedMinor).
+
+      function expenseRef(expenseId) {
+        return /databases/$(database)/documents/users/$(uid)/transactions/$(expenseId);
+      }
+
+      function refundCreateOk(d) {
+        return exists(expenseRef(d.refundOfId))
+               && get(expenseRef(d.refundOfId)).data.type == 'expense'
+               && get(expenseRef(d.refundOfId)).data.categoryId == d.categoryId
+               && getAfter(expenseRef(d.refundOfId)).data.refundedMinor
+                  == get(expenseRef(d.refundOfId)).data.refundedMinor + d.amountMinor;
+      }
+
+      function refundUpdateOk(d) {
+        return d.refundOfId == resource.data.refundOfId
+               && d.categoryId == resource.data.categoryId
+               && exists(expenseRef(d.refundOfId))
+               && getAfter(expenseRef(d.refundOfId)).data.refundedMinor
+                  == get(expenseRef(d.refundOfId)).data.refundedMinor
+                     - resource.data.amountMinor + d.amountMinor;
+      }
+
+      // Deleting a refund lowers the expense's total. A refund whose expense is already gone
+      // can still be removed.
+      function refundDeleteOk() {
+        return !exists(expenseRef(resource.data.refundOfId))
+               || getAfter(expenseRef(resource.data.refundOfId)).data.refundedMinor
+                  == get(expenseRef(resource.data.refundOfId)).data.refundedMinor
+                     - resource.data.amountMinor;
+      }
+
+      // An expense that has refunds cannot be deleted until they are (FR-048).
+      function expenseDeleteOk() {
+        return resource.data.type != 'expense' || resource.data.get('refundedMinor', 0) == 0;
+      }
+
       match /transactions/{transactionId} {
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && validTransaction(next()) && createdAtIsNow();
+        allow create: if isOwner(uid) && validTransaction(next()) && createdAtIsNow()
+                         && (next().type != 'refund' || refundCreateOk(next()));
         allow update: if isOwner(uid) && validTransaction(next()) && createdAtUnchanged()
-                         && next().type == resource.data.type;
-        allow delete: if isOwner(uid);
+                         && next().type == resource.data.type
+                         && (next().type != 'refund' || refundUpdateOk(next()));
+        allow delete: if isOwner(uid) && expenseDeleteOk()
+                         && (resource.data.type != 'refund' || refundDeleteOk());
       }
 
       // ---------- budgets ----------

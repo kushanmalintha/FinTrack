@@ -124,7 +124,7 @@ Queries use a date range on `date`. No period is stored on transactions, so chan
 - **I-3 Budget spent is never stored.** It is computed from transactions in the category for the budget period: expenses minus refunds.
 - **I-4 Recurring idempotency.** Generated transactions use the document id `{ruleId}_{dueDate}`. Catch-up for a rule runs inside `runTransaction`, re-reads the rule, and skips any occurrence that already exists. Advancing `nextDueDate` is part of the same write.
 - **I-5 Archive, don't delete,** accounts and categories that are referenced (FR-021, FR-031).
-- **I-6 Refunds.** `refundedMinor` on the expense changes atomically with each refund. Creating a refund runs in `runTransaction` and checks that `refundedMinor` plus the new amount does not exceed the expense's `amountMinor`. An expense with `refundedMinor` above zero cannot be deleted (FR-048).
+- **I-6 Refunds.** `refundedMinor` on the expense changes atomically with each refund. Creating a refund runs in `runTransaction` and checks that `refundedMinor` plus the new amount does not exceed the expense's `amountMinor`. An expense with `refundedMinor` above zero cannot be deleted (FR-048). As built at M4: editing or deleting a refund changes `refundedMinor` in the same transaction; an expense with refunds keeps its category (refunds copy it) and its amount cannot drop below `refundedMinor`; the rules check the refund side with `getAfter` (see section 5), so the expense total cannot drift from the refunds.
 - **I-7 Loans.** The loan principal is a `loan` transaction with document id `{loanId}_principal`, created in the same batch as the loan. `repaidMinor` and `status` change atomically with each repayment inside `runTransaction`, which rejects a repayment larger than the principal minus `repaidMinor`. A loan with repayments cannot be edited or deleted until its repayments are deleted (FR-113).
 
 ### Indexes
@@ -144,6 +144,8 @@ As built at M1, every collection in section 4 has its own validation function, a
 - `createdAt` is set to the server time on create and cannot change afterwards. A transaction's `updatedAt` must be the server time on every write, and its `type` cannot change.
 - String length limits apply to names, notes and ids. Dates (`date`, `startDate`, `nextDueDate`, `targetDate`, `dueDate`, and so on) are Firestore timestamps.
 - Not enforceable in rules, so done in code: balance and total consistency (I-1 to I-7), "archive instead of delete" (I-5), and locking the currency after the first transaction (FR-012).
+
+Refunds (M4, I-6): a refund create is allowed only if the expense exists, has the same `categoryId`, and the same write raises the expense's `refundedMinor` by exactly the refund's amount (`getAfter`). A refund edit must keep `refundOfId` and `categoryId` and move `refundedMinor` by the net change. A refund delete must lower it by the refund's amount. An expense with `refundedMinor` above zero cannot be deleted. Rules cannot stop a client writing the expense total on its own, only a refund that disagrees with it.
 
 Each later milestone extends these rules and their tests when it changes a collection.
 
@@ -169,7 +171,9 @@ Firebase client config values are not secrets, but they are kept in `.env` (`EXP
 
 **Budget alerts (FR-052, FR-053).** After a transaction is saved, compute spent for the category in the current budget period (expenses minus refunds; all other types excluded), compare against thresholds, and compare with `lastAlert` to avoid repeats. Show an in-app notice and, if permitted, a local notification.
 
-**Balance adjustment (FR-046).** The user enters the real balance. The app computes the difference from the stored `balanceMinor` and creates an adjustment with the matching direction. A zero difference creates nothing.
+**Balance adjustment (FR-046).** "Adjust balance" on the account screen. The user enters the real balance. `createAdjustment` reads the account inside `runTransaction`, computes the difference with `adjustmentFor` (`src/domain/adjustment.ts`) from that fresh `balanceMinor`, and writes an adjustment with the matching direction plus the balance `increment`. A zero difference creates nothing and the screen says the balance already matches. An adjustment can be edited (amount, direction, date, note; not the account) and deleted from the transaction list; it is never counted as income or spending.
+
+**Refunds (FR-047, FR-048, I-6).** "Record refund" on an expense's edit screen opens `transactions/refund/[expenseId]`. `createRefund` reads the expense inside `runTransaction`, refuses an amount above `refundCapacity`, writes the refund with `refundOfId` and the expense's `categoryId`, raises `refundedMinor`, and raises the chosen account's balance (default: the expense's account). Spending is net of refunds in the refund's own budget period: `periodTotals` and `spentByCategory` subtract refunds, so a period can show negative spending. The expense screen lists its refunds and disables Delete while any exist.
 
 **Account deletion (FR-005).** Re-authenticate, delete all subcollections in batches from the client, delete the `users/{uid}` document, then delete the Auth user. Firestore has no cascading delete and there are no Cloud Functions.
 

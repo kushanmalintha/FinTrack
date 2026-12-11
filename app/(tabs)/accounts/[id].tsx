@@ -96,6 +96,11 @@ export default function EditAccountScreen() {
         currency={currency}
         onSubmit={(input) => saveAccount(uid, account.id, currency, input)}
       />
+      <Button
+        title="Adjust balance"
+        variant="secondary"
+        onPress={() => router.push(`/accounts/adjust/${account.id}`)}
+      />
       <RemovalActions
         noun="account"
         archived={account.archived}

@@ -1,12 +1,24 @@
 import { addMinor, subtractMinor } from './money';
 
-/** Types M3 can create. The full list (FR-045) is extended in later milestones. */
-export type TransactionType = 'income' | 'expense' | 'transfer';
+/** Types the app can create so far. Loans and repayments (FR-045) arrive in M5. */
+export type TransactionType = 'income' | 'expense' | 'transfer' | 'adjustment' | 'refund';
+
+/** A refused change with a message that is safe to show (refund cap, deletion guard). */
+export class TransactionRuleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TransactionRuleError';
+  }
+}
+
+export type AdjustmentDirection = 'increase' | 'decrease';
 
 export const TRANSACTION_TYPES: readonly { type: TransactionType; label: string }[] = [
   { type: 'expense', label: 'Expense' },
   { type: 'income', label: 'Income' },
   { type: 'transfer', label: 'Transfer' },
+  { type: 'adjustment', label: 'Adjustment' },
+  { type: 'refund', label: 'Refund' },
 ];
 
 export function transactionTypeLabel(type: string): string {
@@ -25,10 +37,19 @@ export type Transaction = {
   categoryId: string | null;
   date: Date;
   note: string;
+  /** Adjustment only. */
+  direction?: AdjustmentDirection | null;
+  /** Refund only: the expense it refunds (I-6). */
+  refundOfId?: string | null;
+  /** Expense only: total refunded so far (I-6). */
+  refundedMinor?: number;
 };
 
 /** The parts of a transaction that decide balance effects. */
-export type BalanceShape = Pick<Transaction, 'type' | 'amountMinor' | 'accountId' | 'toAccountId'>;
+export type BalanceShape = Pick<
+  Transaction,
+  'type' | 'amountMinor' | 'accountId' | 'toAccountId' | 'direction'
+>;
 
 /** Net change per account id. Accounts with a zero change are omitted. */
 export type BalanceDeltas = Record<string, number>;
@@ -54,6 +75,13 @@ export function balanceDeltas(tx: BalanceShape): BalanceDeltas {
       add(deltas, tx.accountId, -tx.amountMinor);
       add(deltas, tx.toAccountId, tx.amountMinor);
       break;
+    case 'adjustment':
+      if (!tx.direction) throw new Error('An adjustment needs a direction');
+      add(deltas, tx.accountId, tx.direction === 'increase' ? tx.amountMinor : -tx.amountMinor);
+      break;
+    case 'refund':
+      add(deltas, tx.accountId, tx.amountMinor);
+      break;
   }
   return deltas;
 }
@@ -78,7 +106,11 @@ export function editDeltas(before: BalanceShape, after: BalanceShape): BalanceDe
 
 export type PeriodTotals = { incomeMinor: number; expenseMinor: number; netMinor: number };
 
-/** Income, expenses and net for a set of transactions. Transfers are not counted (FR-043). */
+/**
+ * Income, expenses and net for a set of transactions. Expenses are net of refunds, which reduce
+ * spending in the period of the refund's own date (FR-043, FR-048, D-025). Transfers and
+ * adjustments are not counted. The result can be negative when refunds exceed expenses.
+ */
 export function periodTotals(
   transactions: readonly Pick<Transaction, 'type' | 'amountMinor'>[],
 ): PeriodTotals {
@@ -87,8 +119,40 @@ export function periodTotals(
   for (const tx of transactions) {
     if (tx.type === 'income') incomeMinor = addMinor(incomeMinor, tx.amountMinor);
     else if (tx.type === 'expense') expenseMinor = addMinor(expenseMinor, tx.amountMinor);
+    else if (tx.type === 'refund') expenseMinor = subtractMinor(expenseMinor, tx.amountMinor);
   }
   return { incomeMinor, expenseMinor, netMinor: subtractMinor(incomeMinor, expenseMinor) };
+}
+
+/**
+ * Spending per category: expenses minus refunds (I-3). Pass the transactions of one budget
+ * period. Used by budgets (M6) and reports (M9).
+ */
+export function spentByCategory(
+  transactions: readonly Pick<Transaction, 'type' | 'amountMinor' | 'categoryId'>[],
+): Record<string, number> {
+  const spent: Record<string, number> = {};
+  for (const tx of transactions) {
+    if (!tx.categoryId) continue;
+    if (tx.type === 'expense')
+      spent[tx.categoryId] = addMinor(spent[tx.categoryId] ?? 0, tx.amountMinor);
+    else if (tx.type === 'refund') {
+      spent[tx.categoryId] = subtractMinor(spent[tx.categoryId] ?? 0, tx.amountMinor);
+    }
+  }
+  return spent;
+}
+
+/** How much of an expense can still be refunded (I-6). */
+export function refundCapacity(
+  expense: Pick<Transaction, 'amountMinor' | 'refundedMinor'>,
+): number {
+  return Math.max(0, subtractMinor(expense.amountMinor, expense.refundedMinor ?? 0));
+}
+
+/** An expense with refunds cannot be deleted until its refunds are (FR-048). */
+export function canDeleteExpense(expense: Pick<Transaction, 'type' | 'refundedMinor'>): boolean {
+  return expense.type !== 'expense' || (expense.refundedMinor ?? 0) === 0;
 }
 
 export type TransactionFilter = {

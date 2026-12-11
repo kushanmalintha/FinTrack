@@ -18,6 +18,18 @@
 
 ---
 
+## Session 11 — 2026-12-11 — M4 adjustments and refunds
+
+**Goal:** Build M4: balance adjustments and refunds with the refund cap and expense deletion guard, spending net of refunds, extended rules and tests.
+**Done:** Adjustment and refund types in the domain with balance deltas, `periodTotals` net of refunds, `spentByCategory`, `refundCapacity`, `canDeleteExpense`, `adjustmentFor` and form validation (FR-045, FR-046, FR-047, FR-048, I-1, I-6, D-025). Repository: `createAdjustment` (difference computed inside the transaction), `createRefund` with the cap check, edit and delete of both types keeping `refundedMinor` in step, a delete refusal for expenses with refunds. Screens: Adjust balance, Record refund, edit adjustment, edit refund, refunds listed on the expense, list rows for both types. Rules gained `getAfter` checks for refund create, edit and delete and a delete guard for refunded expenses, with 12 new emulator tests. `npm test` (182), `npm run test:rules` (124), typecheck, lint, prettier, `expo-doctor` and an Android export pass. The owner deployed the rules and verified the flows on a phone; FR-045 to FR-048 are `Done`.
+**Docs changed:** ARCHITECTURE.md (I-6 as built, refund rules, adjustment and refund flows). ROADMAP.md (M4 tasks ticked, four rows `Done`). PLAYBOOK.md (M4 rules deploy command and where the buttons are).
+**Decisions made:** none.
+**Mismatches found:** The M3 rules test "allows a valid refund" created a refund alone; the new rules require the matching expense update, so that case moved into the refund tests. `authErrorMessage` hid every plain `Error`, so refund and deletion messages would have shown as generic; a `TransactionRuleError` class now carries safe messages. An expense with refunds keeps its category (refunds copy it); this is an implementation choice recorded in ARCHITECTURE.md, not in the PRD.
+**Next:** Plan M5 (loans and debts): confirm its owner steps in `docs/PLAYBOOK.md` first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 10 — 2026-12-11 — M3 transactions
 
 **Goal:** Build M3: income, expense and transfer with atomic balance updates, budget periods, start-day setting, paginated and filtered list, home summary, currency lock, indexes, dev sample data.

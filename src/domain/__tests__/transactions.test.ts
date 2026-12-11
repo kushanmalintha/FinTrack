@@ -1,11 +1,21 @@
-import { validateTransactionForm, type TransactionFormInput } from '../transaction-form';
+import { adjustmentFor } from '../adjustment';
+import {
+  validateAdjustmentEdit,
+  validateAdjustmentForm,
+  validateRefundForm,
+  validateTransactionForm,
+  type TransactionFormInput,
+} from '../transaction-form';
 import {
   balanceDeltas,
+  canDeleteExpense,
   deleteDeltas,
   editDeltas,
   groupByDate,
   matchesFilter,
   periodTotals,
+  refundCapacity,
+  spentByCategory,
   type BalanceDeltas,
   type BalanceShape,
   type Transaction,
@@ -232,5 +242,137 @@ describe('validateTransactionForm', () => {
   it('uses the currency minor units', () => {
     const r = validateTransactionForm({ ...base, amount: '1500' }, 'JPY');
     expect(r).toMatchObject({ ok: true, data: { amountMinor: 1500 } });
+  });
+});
+
+describe('adjustments and refunds (FR-046 to FR-048, D-023)', () => {
+  const adjustment = (amountMinor: number, direction: 'increase' | 'decrease'): BalanceShape => ({
+    type: 'adjustment',
+    amountMinor,
+    accountId: 'a',
+    toAccountId: null,
+    direction,
+  });
+  const refund = (amountMinor: number, accountId = 'a'): BalanceShape => ({
+    type: 'refund',
+    amountMinor,
+    accountId,
+    toAccountId: null,
+  });
+
+  it('adjustments move the balance by direction and refunds raise it', () => {
+    expect(balanceDeltas(adjustment(500, 'increase'))).toEqual({ a: 500 });
+    expect(balanceDeltas(adjustment(500, 'decrease'))).toEqual({ a: -500 });
+    expect(balanceDeltas(refund(300))).toEqual({ a: 300 });
+  });
+
+  it('an adjustment without a direction is refused', () => {
+    expect(() =>
+      balanceDeltas({ type: 'adjustment', amountMinor: 1, accountId: 'a', toAccountId: null }),
+    ).toThrow();
+  });
+
+  it('create then delete nets to zero, edit equals delete-old plus create-new', () => {
+    for (const tx of [adjustment(700, 'decrease'), refund(250)]) {
+      expect(apply(apply({ a: 1000 }, balanceDeltas(tx)), deleteDeltas(tx))).toEqual({ a: 1000 });
+    }
+    const before = refund(250);
+    const after = refund(400, 'b');
+    const viaEdit = apply({ a: 1000, b: 0 }, editDeltas(before, after));
+    const viaDeleteCreate = apply(
+      apply({ a: 1000, b: 0 }, deleteDeltas(before)),
+      balanceDeltas(after),
+    );
+    expect(viaEdit).toEqual(viaDeleteCreate);
+  });
+
+  const row = (
+    type: Transaction['type'],
+    amountMinor: number,
+    categoryId: string | null = 'food',
+  ) => ({ type, amountMinor, categoryId });
+
+  it('period totals net refunds out of expenses and ignore adjustments', () => {
+    const totals = periodTotals([
+      row('income', 10000, 'salary'),
+      row('expense', 4000),
+      row('refund', 1500),
+      row('adjustment', 99999, null),
+    ]);
+    expect(totals).toEqual({ incomeMinor: 10000, expenseMinor: 2500, netMinor: 7500 });
+  });
+
+  it('a refund in a later period reduces only that period, so it can go negative', () => {
+    expect(periodTotals([row('expense', 4000)]).expenseMinor).toBe(4000);
+    expect(periodTotals([row('refund', 1500)]).expenseMinor).toBe(-1500);
+  });
+
+  it('spending per category is expenses minus refunds', () => {
+    expect(
+      spentByCategory([
+        row('expense', 4000, 'food'),
+        row('expense', 1000, 'fuel'),
+        row('refund', 1500, 'food'),
+        row('income', 9000, 'salary'),
+        row('adjustment', 5, null),
+      ]),
+    ).toEqual({ food: 2500, fuel: 1000 });
+  });
+
+  it('two refunds that together exceed the expense: the second no longer fits (I-6)', () => {
+    const expense = { amountMinor: 5000, refundedMinor: 0 };
+    expect(refundCapacity(expense)).toBe(5000);
+    const afterFirst = { ...expense, refundedMinor: 3000 };
+    expect(refundCapacity(afterFirst)).toBe(2000);
+    expect(3000 > refundCapacity(afterFirst)).toBe(true);
+    expect(refundCapacity({ amountMinor: 5000, refundedMinor: 5000 })).toBe(0);
+  });
+
+  it('an expense with refunds cannot be deleted until they are removed (FR-048)', () => {
+    expect(canDeleteExpense({ type: 'expense', refundedMinor: 1 })).toBe(false);
+    expect(canDeleteExpense({ type: 'expense', refundedMinor: 0 })).toBe(true);
+    expect(canDeleteExpense({ type: 'refund', refundedMinor: 0 })).toBe(true);
+  });
+});
+
+describe('adjustmentFor (FR-046)', () => {
+  it('records the difference with the matching direction', () => {
+    expect(adjustmentFor(10000, 12500)).toEqual({ direction: 'increase', amountMinor: 2500 });
+    expect(adjustmentFor(10000, 7000)).toEqual({ direction: 'decrease', amountMinor: 3000 });
+    expect(adjustmentFor(-500, 250)).toEqual({ direction: 'increase', amountMinor: 750 });
+  });
+
+  it('creates nothing when the balances match', () => {
+    expect(adjustmentFor(4200, 4200)).toBeNull();
+  });
+});
+
+describe('refund and adjustment forms', () => {
+  const day = new Date(2026, 11, 1);
+
+  it('rejects a refund above what remains', () => {
+    const result = validateRefundForm(
+      { amount: '30.01', accountId: 'a', date: day, note: '' },
+      'USD',
+      3000,
+    );
+    expect(result.ok).toBe(false);
+    expect(
+      validateRefundForm({ amount: '30.00', accountId: 'a', date: day, note: '' }, 'USD', 3000).ok,
+    ).toBe(true);
+  });
+
+  it('accepts a negative real balance and rejects text', () => {
+    const ok = validateAdjustmentForm({ actualBalance: '-12.50', date: day, note: ' x ' }, 'USD');
+    expect(ok.ok && ok.data).toMatchObject({ actualMinor: -1250, note: 'x' });
+    expect(validateAdjustmentForm({ actualBalance: 'abc', date: day, note: '' }, 'USD').ok).toBe(
+      false,
+    );
+  });
+
+  it('requires a positive amount to edit an adjustment', () => {
+    const input = { amount: '0', direction: 'increase' as const, date: day, note: '' };
+    expect(validateAdjustmentEdit(input, 'USD').ok).toBe(false);
+    expect(validateAdjustmentEdit({ ...input, amount: '5' }, 'USD').ok).toBe(true);
   });
 });

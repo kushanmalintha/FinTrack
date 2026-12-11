@@ -1,3 +1,4 @@
+import { TransactionRuleError } from '@/domain/transactions';
 import { OfflineError, WriteTimeoutError } from '@/lib/write-guard';
 
 const MESSAGES: Record<string, string> = {
@@ -29,7 +30,11 @@ export function errorCode(error: unknown): string | undefined {
 
 /** A short message that is safe to show the user. Never exposes raw SDK text. */
 export function authErrorMessage(error: unknown): string {
-  if (error instanceof OfflineError || error instanceof WriteTimeoutError) {
+  if (
+    error instanceof OfflineError ||
+    error instanceof WriteTimeoutError ||
+    error instanceof TransactionRuleError
+  ) {
     return error.message;
   }
   const code = errorCode(error);

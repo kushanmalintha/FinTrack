@@ -8,13 +8,12 @@ import { DateField } from '@/components/DateField';
 import { TextField } from '@/components/TextField';
 import { activeAccounts, type Account } from '@/domain/accounts';
 import { categoriesOfKind, type Category } from '@/domain/categories';
-import type { TransactionFormInput } from '@/domain/transaction-form';
 import {
-  TRANSACTION_TYPES,
-  transactionTypeLabel,
-  withDay,
-  type TransactionType,
-} from '@/domain/transactions';
+  FORM_TRANSACTION_TYPES,
+  type FormTransactionType,
+  type TransactionFormInput,
+} from '@/domain/transaction-form';
+import { transactionTypeLabel, withDay } from '@/domain/transactions';
 
 import type { ActionResult } from '../auth/actions';
 
@@ -22,6 +21,8 @@ type Props = {
   initial: TransactionFormInput;
   /** The type is chosen when adding and fixed when editing (rules: a type never changes). */
   typeLocked: boolean;
+  /** An expense with refunds keeps its category, because the refunds copy it (I-6). */
+  lockCategory?: boolean;
   submitLabel: string;
   currency: string;
   accounts: readonly Account[];
@@ -33,6 +34,7 @@ type Props = {
 export function TransactionForm({
   initial,
   typeLocked,
+  lockCategory = false,
   submitLabel,
   currency,
   accounts,
@@ -40,7 +42,7 @@ export function TransactionForm({
   onSubmit,
 }: Props) {
   const router = useRouter();
-  const [type, setType] = useState<TransactionType>(initial.type);
+  const [type, setType] = useState<FormTransactionType>(initial.type);
   const [amount, setAmount] = useState(initial.amount);
   const [accountId, setAccountId] = useState(initial.accountId);
   const [toAccountId, setToAccountId] = useState(initial.toAccountId);
@@ -64,7 +66,7 @@ export function TransactionForm({
           .filter((c) => !c.archived || c.id === categoryId)
           .map((c) => ({ value: c.id, label: c.archived ? `${c.name} (archived)` : c.name }));
 
-  function changeType(next: TransactionType) {
+  function changeType(next: FormTransactionType) {
     setType(next);
     setCategoryId(''); // income and expense categories are different lists
     setErrors({});
@@ -93,7 +95,7 @@ export function TransactionForm({
       ) : (
         <ChoiceChips
           label="Type"
-          options={TRANSACTION_TYPES.map((t) => ({ value: t.type, label: t.label }))}
+          options={FORM_TRANSACTION_TYPES.map((t) => ({ value: t.type, label: t.label }))}
           value={type}
           onChange={changeType}
         />
@@ -129,6 +131,7 @@ export function TransactionForm({
       ) : (
         <ChoiceChips
           label="Category"
+          disabled={lockCategory}
           options={categoryOptions}
           value={categoryId || null}
           onChange={setCategoryId}

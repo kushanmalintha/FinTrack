@@ -2,7 +2,7 @@
 
 > **Owns:** what is being worked on and the status of every requirement.
 > **Does not contain:** requirement wording (PRD.md). Requirements appear here by ID only.
-> **Last updated:** 2026-12-10
+> **Last updated:** 2026-12-11
 
 **Current milestone:** M0
 
@@ -46,10 +46,10 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M4 — Adjustments and refunds
 
-- [ ] Balance adjustment flow (FR-046)
-- [ ] Refund flow with the refund cap and expense deletion guard (I-6)
-- [ ] Home summary, budgets and reports net out refunds
-- [ ] Extend Firestore rules and tests for the new transaction types
+- [x] Balance adjustment flow (FR-046)
+- [x] Refund flow with the refund cap and expense deletion guard (I-6)
+- [x] Home summary, budgets and reports net out refunds
+- [x] Extend Firestore rules and tests for the new transaction types
 
 ## M5 — Loans and debts
 
@@ -116,10 +116,10 @@ Every requirement in the PRD must have exactly one row here.
 | FR-042 | M3 | Done |
 | FR-043 | M3 | Done |
 | FR-044 | M3 | Done |
-| FR-045 | M4 | Todo |
-| FR-046 | M4 | Todo |
-| FR-047 | M4 | Todo |
-| FR-048 | M4 | Todo |
+| FR-045 | M4 | Done |
+| FR-046 | M4 | Done |
+| FR-047 | M4 | Done |
+| FR-048 | M4 | Done |
 | FR-050 | M6 | Todo |
 | FR-051 | M6 | Todo |
 | FR-052 | M6 | Todo |
