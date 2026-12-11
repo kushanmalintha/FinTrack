@@ -29,6 +29,7 @@ export function useTransactionList(
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     key: string;
+    view: string;
     items: Transaction[];
     hasMore: boolean;
     error: boolean;
@@ -36,7 +37,11 @@ export function useTransactionList(
   const [loadingMore, setLoadingMore] = useState(false);
   const pager = useRef<{ key: string; pager: TransactionPager } | null>(null);
 
-  const key = `${uid}|${startMs}|${endMs}|${accountId ?? ''}|${categoryId ?? ''}|${type ?? ''}|${attempt}`;
+  // `view` identifies what is on screen (user, period, filters). `key` adds the reload counter.
+  // A reload keeps showing the old rows until the new ones arrive, so the list does not blank and
+  // jump to the top when the screen regains focus.
+  const view = `${uid}|${startMs}|${endMs}|${accountId ?? ''}|${categoryId ?? ''}|${type ?? ''}`;
+  const key = `${view}|${attempt}`;
 
   useEffect(() => {
     if (!uid) return;
@@ -50,17 +55,18 @@ export function useTransactionList(
     created
       .next()
       .then((page) => {
-        if (!cancelled) setResult({ key, items: page.items, hasMore: page.hasMore, error: false });
+        if (!cancelled)
+          setResult({ key, view, items: page.items, hasMore: page.hasMore, error: false });
       })
       .catch(() => {
-        if (!cancelled) setResult({ key, items: [], hasMore: false, error: true });
+        if (!cancelled) setResult({ key, view, items: [], hasMore: false, error: true });
       });
     return () => {
       cancelled = true;
     };
-  }, [uid, startMs, endMs, accountId, categoryId, type, attempt, key]);
+  }, [uid, startMs, endMs, accountId, categoryId, type, attempt, key, view]);
 
-  const current = result?.key === key ? result : null;
+  const current = result?.view === view ? result : null;
 
   const loadMore = useCallback(() => {
     const active = pager.current;
@@ -71,7 +77,13 @@ export function useTransactionList(
       .then((page) =>
         setResult((prev) =>
           prev && prev.key === key
-            ? { key, items: [...prev.items, ...page.items], hasMore: page.hasMore, error: false }
+            ? {
+                key,
+                view,
+                items: [...prev.items, ...page.items],
+                hasMore: page.hasMore,
+                error: false,
+              }
             : prev,
         ),
       )
@@ -79,7 +91,7 @@ export function useTransactionList(
         setResult((prev) => (prev && prev.key === key ? { ...prev, hasMore: false } : prev)),
       )
       .finally(() => setLoadingMore(false));
-  }, [key, current, loadingMore]);
+  }, [key, view, current, loadingMore]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 

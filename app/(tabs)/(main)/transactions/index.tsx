@@ -57,7 +57,11 @@ export default function TransactionsScreen() {
 
   const sections = useMemo(
     () =>
-      groupByDate(list.items).map((g) => ({ key: g.key, title: formatDay(g.date), data: g.items })),
+      groupByDate(list.items).map((g) => ({
+        key: g.key,
+        title: formatDay(g.date),
+        data: g.items,
+      })),
     [list.items],
   );
 

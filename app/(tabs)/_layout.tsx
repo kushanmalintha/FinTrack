@@ -36,6 +36,7 @@ function AppStack() {
     <Stack
       screenOptions={{
         headerShown: true,
+        animation: 'slide_from_right',
         title: '',
         headerTitle: '',
         headerShadowVisible: false,
@@ -46,7 +47,7 @@ function AppStack() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen name="(main)" options={{ headerShown: false }} />
+      <Stack.Screen name="(main)" options={{ headerShown: false, animation: 'fade' }} />
     </Stack>
   );
 }

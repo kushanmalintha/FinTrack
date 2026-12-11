@@ -18,6 +18,19 @@
 
 ---
 
+## Session 19 — 2026-12-11 — smoother screen transitions
+
+**Goal:** The owner found the slide animations abrupt and janky.
+**Done:** Explicit transitions (slide for pushed screens, and for tabs after the owner asked for it) and background colours on all stacks; frozen hidden tabs; the transactions list no longer blanks and jumps to the top when it reloads on focus. `npm test` (404), typecheck and lint pass. Not measured on a device.
+**Docs changed:** ARCHITECTURE.md (transitions note in the route layout).
+**Decisions made:** none.
+**Mismatches found:** a placeholder shown while heavy tabs mounted was tried and removed the same day, because the owner saw it as an extra transition between tabs.
+**Follow-up:** the owner still saw a grey area on every tab switch: the tab navigator's default theme background (`rgb(242, 242, 242)`). The tab scenes now use the theme background.
+**Next:** The owner checks the transitions on the phone and says which screen still stutters, then M10 verification continues.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 18 — 2026-12-11 — M10 settings, deletion, accessibility, APK config
 
 **Goal:** Build M10: theme and profile settings, in-app account deletion, an accessibility and dark-mode pass, a free-plan check and the build configuration, for a personal-use APK.

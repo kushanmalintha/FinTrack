@@ -26,6 +26,10 @@ export default function MainTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: 'shift',
+        // The navigator's default theme is light grey, which shows behind the screens while they slide.
+        sceneStyle: { backgroundColor: colors.background },
+        freezeOnBlur: true,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {

@@ -13,6 +13,7 @@ import { useTheme } from '@/theme';
 
 /** Chooses which route group the user sees: auth, onboarding or the app (ARCHITECTURE: App launch). */
 function Routes() {
+  const { colors } = useTheme();
   const auth = useAuth();
   const profile = useProfile();
 
@@ -40,7 +41,9 @@ function Routes() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+    >
       <Stack.Protected guard={signedOut}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>

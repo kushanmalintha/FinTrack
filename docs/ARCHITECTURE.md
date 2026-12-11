@@ -80,6 +80,7 @@ app/                  Expo Router routes. Thin: no business logic.
   (tabs)/             The signed-in app. Its layout mounts the shared listeners (accounts, categories, loans, budgets, goals, recurring), seeds the default categories, and holds a stack whose header carries the back control (NFR-009). Each screen shows its own title in its body, so the header title is empty.
     (main)/           The bottom tab bar: index (home), transactions/index (list, period and filter sheet), budgets/index, reports/index and more (goals, loans, recurring, categories, settings, sign out). A route group, so it does not change any URL.
     accounts/, transactions/new|[id]|refund, budgets/new|[id], goals/, loans/, recurring/, categories/, settings   Pushed on top of the tab bar.
+    Transitions: pushed screens slide in from the right, tabs slide sideways (`shift`), and every stack and the tab bar set their background colour, because the navigator's default theme is light grey and showed behind sliding screens. Hidden tabs are frozen (`freezeOnBlur`). The transactions list keeps its rows while a focus reload runs.
 src/
   domain/             Pure TypeScript: money, budget periods, recurrence dates, budget math, default categories, types. Unit-tested.
   data/               Firebase init, Firestore converters, repository functions (D-012)
