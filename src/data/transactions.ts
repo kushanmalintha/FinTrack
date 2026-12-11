@@ -49,17 +49,20 @@ export const PAGE_SIZE = 50;
 
 export type TransactionFields = TransactionFormData;
 
-const transactionsCollection = (uid: string) => collection(db, 'users', uid, 'transactions');
-const transactionDoc = (uid: string, id: string) => doc(db, 'users', uid, 'transactions', id);
+export const transactionsCollection = (uid: string) => collection(db, 'users', uid, 'transactions');
+export const transactionDoc = (uid: string, id: string) =>
+  doc(db, 'users', uid, 'transactions', id);
 const REFUND_CAP_MESSAGE = 'Refunds cannot add up to more than the expense.';
 const REFUNDED_DELETE_MESSAGE =
   'This expense has refunds. Delete its refunds first, then delete the expense.';
 const REFUNDED_CATEGORY_MESSAGE = 'The category cannot change while the expense has refunds.';
+const LOAN_TRANSACTION_MESSAGE =
+  'Loans and repayments are changed from the loan screen, not from the transaction list.';
 const REFUNDED_AMOUNT_MESSAGE = 'The amount cannot be lower than the refunds already recorded.';
 
-const accountDoc = (uid: string, id: string) => doc(db, 'users', uid, 'accounts', id);
+export const accountDoc = (uid: string, id: string) => doc(db, 'users', uid, 'accounts', id);
 
-function toTransaction(id: string, data: DocumentData): Transaction {
+export function toTransaction(id: string, data: DocumentData): Transaction {
   const date = data.date;
   return {
     id,
@@ -76,6 +79,7 @@ function toTransaction(id: string, data: DocumentData): Transaction {
         : null,
     refundOfId: typeof data.refundOfId === 'string' ? data.refundOfId : null,
     refundedMinor: typeof data.refundedMinor === 'number' ? data.refundedMinor : 0,
+    loanId: typeof data.loanId === 'string' ? data.loanId : null,
   };
 }
 
@@ -85,7 +89,7 @@ function typeFields(fields: TransactionFields): Record<string, unknown> {
   return { categoryId: fields.categoryId };
 }
 
-function applyDeltas(
+export function applyDeltas(
   uid: string,
   deltas: BalanceDeltas,
   update: (ref: ReturnType<typeof accountDoc>, data: { balanceMinor: FieldValue }) => void,
@@ -95,7 +99,7 @@ function applyDeltas(
   }
 }
 
-async function assertAccountsExist(
+export async function assertAccountsExist(
   tx: FirestoreTransaction,
   uid: string,
   accountIds: readonly string[],
@@ -161,6 +165,9 @@ export function updateTransaction(
   return write(() =>
     runTransaction(db, async (tx) => {
       const before = await readExisting(tx, uid, id);
+      if (before.type === 'loan' || before.type === 'loanRepayment') {
+        throw new TransactionRuleError(LOAN_TRANSACTION_MESSAGE);
+      }
       if (before.type !== fields.type) throw new Error('The type of a transaction cannot change.');
       if (before.type === 'expense' && (before.refundedMinor ?? 0) > 0) {
         // Refunds copy the expense's category and are capped by its amount (I-6).
@@ -198,6 +205,9 @@ export function deleteTransaction(uid: string, id: string): Promise<void> {
   return write(() =>
     runTransaction(db, async (tx) => {
       const before = await readExisting(tx, uid, id);
+      if (before.type === 'loan' || before.type === 'loanRepayment') {
+        throw new TransactionRuleError(LOAN_TRANSACTION_MESSAGE);
+      }
       if (!canDeleteExpense(before)) throw new TransactionRuleError(REFUNDED_DELETE_MESSAGE);
       const deltas = deleteDeltas(before);
       for (const accountId of Object.keys(deltas)) {

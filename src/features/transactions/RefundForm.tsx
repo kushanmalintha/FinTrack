@@ -17,11 +17,22 @@ type Props = {
   submitLabel: string;
   currency: string;
   accounts: readonly Account[];
+  /** Wording differs for loan repayments, which reuse this form. */
+  amountLabel?: string;
+  accountLabel?: string;
   onSubmit: (input: RefundFormInput) => Promise<ActionResult>;
 };
 
-/** Amount, account, date and note of a refund (FR-047, FR-048). Shared by add and edit. */
-export function RefundForm({ initial, submitLabel, currency, accounts, onSubmit }: Props) {
+/** Amount, account, date and note of a refund (FR-047) or loan repayment (FR-111). */
+export function RefundForm({
+  initial,
+  submitLabel,
+  currency,
+  accounts,
+  amountLabel = 'Refund amount',
+  accountLabel = 'Money returned to',
+  onSubmit,
+}: Props) {
   const router = useRouter();
   const [amount, setAmount] = useState(initial.amount);
   const [accountId, setAccountId] = useState(initial.accountId);
@@ -53,7 +64,7 @@ export function RefundForm({ initial, submitLabel, currency, accounts, onSubmit 
   return (
     <>
       <TextField
-        label={`Refund amount (${currency})`}
+        label={`${amountLabel} (${currency})`}
         value={amount}
         onChangeText={setAmount}
         error={errors.amount}
@@ -63,7 +74,7 @@ export function RefundForm({ initial, submitLabel, currency, accounts, onSubmit 
         autoCorrect={false}
       />
       <ChoiceChips
-        label="Money returned to"
+        label={accountLabel}
         options={accountOptions}
         value={accountId || null}
         onChange={setAccountId}

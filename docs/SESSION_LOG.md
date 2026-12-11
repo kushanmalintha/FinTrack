@@ -18,6 +18,18 @@
 
 ---
 
+## Session 12 — 2026-12-11 — M5 loans and debts
+
+**Goal:** Build M5: loans (lent and borrowed), repayments with atomic totals, the debts overview, extended rules and tests.
+**Done:** Loan and loan repayment types in the domain with kind-dependent balance effects, `src/domain/loans.ts` (outstanding, status, repayment cap, edit and delete guard, debt totals, sorting) and form validation (FR-110, FR-111, FR-112, FR-113, FR-114, I-7, D-023, D-024). `src/data/loans.ts`: create, edit and delete a loan with its `{loanId}_principal` transaction, and create, edit and delete a repayment, each in one `runTransaction` that keeps `repaidMinor`, `status` and balances in step. Screens: debts overview, add loan, loan detail with repayments and edit and delete, record repayment, edit repayment; a Debts entry on home; loan rows in the transaction list. Rules require the principal with each loan and a matching loan total change on every repayment write, with 22 new emulator tests. `npm test` (199), `npm run test:rules` (134), typecheck, lint, prettier, `expo-doctor` and an Android export pass. The owner deployed the rules and verified the flows on a phone; FR-110 to FR-114 are `Done`.
+**Docs changed:** ARCHITECTURE.md (I-7 as built, loan rules, loan flows, in-use note). ROADMAP.md (M5 tasks ticked, five rows `Done`). PLAYBOOK.md (M5 deploy and navigation notes).
+**Decisions made:** none.
+**Mismatches found:** The old rules tests created a loan on its own; the new rules require its principal transaction, so those cases moved into batch-shaped loan tests. ARCHITECTURE.md left open how a repayment knows its direction, since a transaction holds only `loanId`; the repository reads the loan kind and passes it to the balance function, and the doc now says so. The loan kind is fixed after creation (an implementation choice confirmed by the owner, not in the PRD).
+**Next:** Plan M6 (budgets and alerts): confirm its owner steps in `docs/PLAYBOOK.md` first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 11 — 2026-12-11 — M4 adjustments and refunds
 
 **Goal:** Build M4: balance adjustments and refunds with the refund cap and expense deletion guard, spending net of refunds, extended rules and tests.

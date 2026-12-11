@@ -53,10 +53,10 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M5 — Loans and debts
 
-- [ ] Loan records for lent and borrowed money
-- [ ] Repayments with atomic loan totals (I-7)
-- [ ] Debts overview
-- [ ] Extend Firestore rules and tests for the loans collection
+- [x] Loan records for lent and borrowed money
+- [x] Repayments with atomic loan totals (I-7)
+- [x] Debts overview
+- [x] Extend Firestore rules and tests for the loans collection
 
 ## M6 — Budgets and alerts
 
@@ -140,11 +140,11 @@ Every requirement in the PRD must have exactly one row here.
 | FR-091 | M10 | Todo |
 | FR-092 | M8 | Todo |
 | FR-100 | M1 | Done |
-| FR-110 | M5 | Todo |
-| FR-111 | M5 | Todo |
-| FR-112 | M5 | Todo |
-| FR-113 | M5 | Todo |
-| FR-114 | M5 | Todo |
+| FR-110 | M5 | Done |
+| FR-111 | M5 | Done |
+| FR-112 | M5 | Done |
+| FR-113 | M5 | Done |
+| FR-114 | M5 | Done |
 | NFR-001 | M0 | Done |
 | NFR-002 | M1 | Done |
 | NFR-003 | M0 | Done |

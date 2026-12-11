@@ -1,7 +1,9 @@
+import type { LoanKind } from './loans';
 import { addMinor, subtractMinor } from './money';
 
-/** Types the app can create so far. Loans and repayments (FR-045) arrive in M5. */
-export type TransactionType = 'income' | 'expense' | 'transfer' | 'adjustment' | 'refund';
+/** All seven transaction types (FR-045, D-023). */
+export type TransactionType =
+  'income' | 'expense' | 'transfer' | 'adjustment' | 'refund' | 'loan' | 'loanRepayment';
 
 /** A refused change with a message that is safe to show (refund cap, deletion guard). */
 export class TransactionRuleError extends Error {
@@ -19,6 +21,8 @@ export const TRANSACTION_TYPES: readonly { type: TransactionType; label: string 
   { type: 'transfer', label: 'Transfer' },
   { type: 'adjustment', label: 'Adjustment' },
   { type: 'refund', label: 'Refund' },
+  { type: 'loan', label: 'Loan' },
+  { type: 'loanRepayment', label: 'Loan repayment' },
 ];
 
 export function transactionTypeLabel(type: string): string {
@@ -43,13 +47,18 @@ export type Transaction = {
   refundOfId?: string | null;
   /** Expense only: total refunded so far (I-6). */
   refundedMinor?: number;
+  /** Loan and loan repayment only (I-7). */
+  loanId?: string | null;
 };
 
 /** The parts of a transaction that decide balance effects. */
 export type BalanceShape = Pick<
   Transaction,
   'type' | 'amountMinor' | 'accountId' | 'toAccountId' | 'direction'
->;
+> & {
+  /** Loan and loan repayment: the loan's kind decides the direction (D-023). */
+  loanKind?: LoanKind | null;
+};
 
 /** Net change per account id. Accounts with a zero change are omitted. */
 export type BalanceDeltas = Record<string, number>;
@@ -81,6 +90,16 @@ export function balanceDeltas(tx: BalanceShape): BalanceDeltas {
       break;
     case 'refund':
       add(deltas, tx.accountId, tx.amountMinor);
+      break;
+    case 'loan':
+      // Lent: money leaves the account. Borrowed: money arrives.
+      if (!tx.loanKind) throw new Error('A loan needs its kind');
+      add(deltas, tx.accountId, tx.loanKind === 'lent' ? -tx.amountMinor : tx.amountMinor);
+      break;
+    case 'loanRepayment':
+      // The opposite of the loan: lent money coming back, or borrowed money paid back.
+      if (!tx.loanKind) throw new Error('A repayment needs the loan kind');
+      add(deltas, tx.accountId, tx.loanKind === 'lent' ? tx.amountMinor : -tx.amountMinor);
       break;
   }
   return deltas;

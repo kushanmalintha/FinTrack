@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { AccountsProvider } from '@/features/accounts/accounts-context';
+import { LoansProvider } from '@/features/loans/loans-context';
 import { CategoriesProvider } from '@/features/categories/categories-context';
 import { useSeedDefaultCategories } from '@/features/categories/use-seed-default-categories';
 
@@ -15,8 +16,10 @@ export default function TabsLayout() {
   return (
     <AccountsProvider>
       <CategoriesProvider>
-        <Seeder />
-        <Stack screenOptions={{ headerShown: false }} />
+        <LoansProvider>
+          <Seeder />
+          <Stack screenOptions={{ headerShown: false }} />
+        </LoansProvider>
       </CategoriesProvider>
     </AccountsProvider>
   );

@@ -274,7 +274,9 @@ rule that a loan with repayments cannot be edited or deleted.
 - Repay in parts; outstanding and status update; the final repayment settles the loan.
 - Over-repayment is rejected.
 - Loans and repayments never appear in income, spending, budgets or reports.
-- Deploy the updated rules.
+- A loan with repayments cannot be edited or deleted until its repayments are deleted.
+- Deploy the updated rules first: `firebase deploy --only firestore:rules`. Loans fail until they are deployed, because the rules now require each loan to come with its principal transaction.
+- The debts overview is opened with "Debts and loans" on the home screen. Tap a loan to see its repayments, record one, or edit and delete the loan.
 
 **Commit:** `feat(loans): loans, repayments, overview [FR-110]`.
 

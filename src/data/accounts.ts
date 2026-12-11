@@ -105,7 +105,7 @@ export function deleteAccount(uid: string, id: string): Promise<void> {
 
 /**
  * True when any transaction uses the account, as its account or as a transfer destination
- * (I-5, FR-021). M5 adds loans to this check.
+ * (I-5, FR-021). A loan's principal and every repayment are transactions with an `accountId`, so loans are already covered (M5).
  */
 export async function isAccountInUse(uid: string, id: string): Promise<boolean> {
   const transactions = collection(db, 'users', uid, 'transactions');

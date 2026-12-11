@@ -235,15 +235,78 @@ service cloud.firestore {
         return resource.data.type != 'expense' || resource.data.get('refundedMinor', 0) == 0;
       }
 
+      // ---- Loans and repayments (I-7, FR-110 to FR-113) ----
+      // The principal is a `loan` transaction with the id {loanId}_principal, written in the same
+      // batch as the loan. A repayment must move the loan's repaidMinor by exactly its amount.
+
+      function loanRef(loanId) {
+        return /databases/$(database)/documents/users/$(uid)/loans/$(loanId);
+      }
+
+      function principalRef(loanId) {
+        return /databases/$(database)/documents/users/$(uid)/transactions/$(loanId + '_principal');
+      }
+
+      function loanTxCreateOk(d, transactionId) {
+        return transactionId == d.loanId + '_principal'
+               && existsAfter(loanRef(d.loanId))
+               && getAfter(loanRef(d.loanId)).data.principalMinor == d.amountMinor
+               && getAfter(loanRef(d.loanId)).data.accountId == d.accountId
+               && getAfter(loanRef(d.loanId)).data.repaidMinor == 0;
+      }
+
+      // The principal can change only with its loan, and only while nothing is repaid.
+      function loanTxUpdateOk(d, transactionId) {
+        return transactionId == d.loanId + '_principal'
+               && d.loanId == resource.data.loanId
+               && get(loanRef(d.loanId)).data.repaidMinor == 0
+               && getAfter(loanRef(d.loanId)).data.principalMinor == d.amountMinor
+               && getAfter(loanRef(d.loanId)).data.accountId == d.accountId;
+      }
+
+      // The principal is deleted only together with its loan, which has no repayments.
+      function loanTxDeleteOk() {
+        return exists(loanRef(resource.data.loanId))
+               && get(loanRef(resource.data.loanId)).data.repaidMinor == 0
+               && !existsAfter(loanRef(resource.data.loanId));
+      }
+
+      function repaymentCreateOk(d) {
+        return exists(loanRef(d.loanId))
+               && getAfter(loanRef(d.loanId)).data.repaidMinor
+                  == get(loanRef(d.loanId)).data.repaidMinor + d.amountMinor;
+      }
+
+      function repaymentUpdateOk(d) {
+        return d.loanId == resource.data.loanId
+               && exists(loanRef(d.loanId))
+               && getAfter(loanRef(d.loanId)).data.repaidMinor
+                  == get(loanRef(d.loanId)).data.repaidMinor
+                     - resource.data.amountMinor + d.amountMinor;
+      }
+
+      function repaymentDeleteOk() {
+        return !exists(loanRef(resource.data.loanId))
+               || getAfter(loanRef(resource.data.loanId)).data.repaidMinor
+                  == get(loanRef(resource.data.loanId)).data.repaidMinor
+                     - resource.data.amountMinor;
+      }
+
       match /transactions/{transactionId} {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid) && validTransaction(next()) && createdAtIsNow()
-                         && (next().type != 'refund' || refundCreateOk(next()));
+                         && (next().type != 'refund' || refundCreateOk(next()))
+                         && (next().type != 'loan' || loanTxCreateOk(next(), transactionId))
+                         && (next().type != 'loanRepayment' || repaymentCreateOk(next()));
         allow update: if isOwner(uid) && validTransaction(next()) && createdAtUnchanged()
                          && next().type == resource.data.type
-                         && (next().type != 'refund' || refundUpdateOk(next()));
+                         && (next().type != 'refund' || refundUpdateOk(next()))
+                         && (next().type != 'loan' || loanTxUpdateOk(next(), transactionId))
+                         && (next().type != 'loanRepayment' || repaymentUpdateOk(next()));
         allow delete: if isOwner(uid) && expenseDeleteOk()
-                         && (resource.data.type != 'refund' || refundDeleteOk());
+                         && (resource.data.type != 'refund' || refundDeleteOk())
+                         && (resource.data.type != 'loan' || loanTxDeleteOk())
+                         && (resource.data.type != 'loanRepayment' || repaymentDeleteOk());
       }
 
       // ---------- budgets ----------
@@ -355,14 +418,40 @@ service cloud.firestore {
                && d.date is timestamp
                && optionalTimestamp(d, 'dueDate')
                && str(d.note, 0, 200)
-               && d.status in ['open', 'settled'];
+               && d.status in ['open', 'settled']
+               && d.status == (d.repaidMinor == d.principalMinor ? 'settled' : 'open');
+      }
+
+      // A new loan starts unpaid and comes with its principal transaction in the same write.
+      function loanCreateOk(d, loanId) {
+        return d.repaidMinor == 0
+               && existsAfter(principalRef(loanId))
+               && getAfter(principalRef(loanId)).data.type == 'loan'
+               && getAfter(principalRef(loanId)).data.amountMinor == d.principalMinor
+               && getAfter(principalRef(loanId)).data.accountId == d.accountId;
+      }
+
+      // Two kinds of update. An edit changes the loan's details while nothing is repaid, and the
+      // principal transaction follows. A repayment changes only repaidMinor and status.
+      function loanUpdateOk(d, loanId) {
+        return d.kind == resource.data.kind
+               && ((resource.data.repaidMinor == 0 && d.repaidMinor == 0
+                    && getAfter(principalRef(loanId)).data.amountMinor == d.principalMinor
+                    && getAfter(principalRef(loanId)).data.accountId == d.accountId)
+                   || (d.principalMinor == resource.data.principalMinor
+                       && d.accountId == resource.data.accountId
+                       && d.counterparty == resource.data.counterparty));
       }
 
       match /loans/{loanId} {
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && validLoan(next()) && createdAtIsNow();
-        allow update: if isOwner(uid) && validLoan(next()) && createdAtUnchanged();
-        allow delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validLoan(next()) && createdAtIsNow()
+                         && loanCreateOk(next(), loanId);
+        allow update: if isOwner(uid) && validLoan(next()) && createdAtUnchanged()
+                         && loanUpdateOk(next(), loanId);
+        // A loan with repayments cannot be deleted (FR-113); its principal goes with it.
+        allow delete: if isOwner(uid) && resource.data.repaidMinor == 0
+                         && !existsAfter(principalRef(loanId));
       }
     }
 
