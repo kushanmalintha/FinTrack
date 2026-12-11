@@ -350,6 +350,9 @@ Test that running the catch-up twice, or from two devices, creates each occurren
 - A rule on the 31st runs on the last day of shorter months.
 - Pause a rule; nothing is created. Edit it; only future occurrences change.
 - A reminder arrives before a due date. Denying permission does not break the app.
+- Deploy the updated rules first: `firebase deploy --only firestore:rules`. Recurring rules and the transactions they create fail until then, because the rules now tie each generated transaction to its rule.
+- "Recurring bills" is on the home screen. Add a rule with a start date in the past to see the catch-up: close the app fully and open it again, or switch away and back. The reminder is at 9:00; to test quickly, set "On the day" with a rule due today, or "1 day before" with a rule due tomorrow, and check that the time has not already passed. Expo Go and Android battery settings can delay scheduled notifications; if none arrives, tell Claude and it will be noted.
+- A rule's type, repeat and start date cannot be changed after it is saved; delete it and add it again. Resuming a paused rule skips what was missed while it was paused.
 
 **Commit:** `feat(recurring): rules, catch-up, reminders [FR-070]`.
 

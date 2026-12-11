@@ -18,6 +18,18 @@
 
 ---
 
+## Session 15 — 2026-12-11 — M8 recurring bills and reminders
+
+**Goal:** Build M8: recurring income and expense rules, the idempotent catch-up on launch and foreground, and local reminders.
+**Done:** `src/domain/recurrence.ts` (weekly, monthly and yearly occurrences computed from the start date, last-day clamping with no drift, end date, resume, reminder time), `recurring.ts` and `recurring-form.ts` (FR-070, FR-072, FR-073, FR-074, I-4). `src/data/recurring.ts`: rule create, edit, pause and resume, delete, and `catchUpRule` and `runCatchUp`, one `runTransaction` per occurrence under the id `{ruleId}_{YYYY-MM-DD}` that also moves the balance and advances `nextDueDate` (FR-071). Reminders: `planReminders` and `syncReminders` on the guarded notifications wrapper, rescheduled whenever the rules change; permission asked when a rule is saved with a reminder (FR-072, FR-092). `useRecurringCatchUp` evaluates budget alerts for the expenses it creates. Screens under `app/(tabs)/recurring/` and a home entry. Account and category in-use checks include recurring rules (I-5). Rules: reminder 0 to 30 or null, type, frequency and start date locked, `nextDueDate` never moves back, and a generated transaction must match its rule and come with the rule's advance. Tests include running the catch-up twice and two devices at once on an in-memory Firestore with transaction retries. `npm test` (314), `npm run test:rules` (164), typecheck, lint, prettier and an Android export pass. The owner deployed the rules and verified the flows on a phone; FR-070 to FR-074 and FR-092 are `Done`.
+**Docs changed:** ARCHITECTURE.md (data model row, I-4 as built, recurring rules, catch-up and reminders paragraph, in-use note, recurring rules). ROADMAP.md (M8 tasks ticked, six rows In progress, current milestone). PLAYBOOK.md (M8 deploy, where things are, reminder testing note).
+**Decisions made:** none. Owner choices recorded here and in ARCHITECTURE.md: resuming skips missed occurrences, the reminder can be switched off (null), type, frequency and start date are locked.
+**Mismatches found:** `reminderDaysBefore` was required to be an integer; it may now be null (ARCHITECTURE.md and rules updated together). The old rules tests created a generated transaction on its own; they were replaced with batch-shaped tests because the rules now require the rule advance. The M7 plan for the old transaction rule had no check on `recurringRuleId` beyond its format.
+**Next:** Plan M9 (reports and charts).
+**Blockers / open questions:** none.
+
+---
+
 ## Session 14 — 2026-12-11 — M7 savings goals
 
 **Goal:** Build M7: goals CRUD, add and withdraw contributions with history, progress and completion.

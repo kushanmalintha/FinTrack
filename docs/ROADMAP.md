@@ -4,7 +4,7 @@
 > **Does not contain:** requirement wording (PRD.md). Requirements appear here by ID only.
 > **Last updated:** 2026-12-11
 
-**Current milestone:** M7
+**Current milestone:** M8
 
 **Status values:** `Todo`, `In progress`, `Done`, `Deferred`.
 A requirement becomes `Done` only when it works on a device and its tests pass. A milestone has no status of its own: it is done when every requirement mapped to it is `Done`.
@@ -70,9 +70,9 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M8 — Recurring bills and reminders
 
-- [ ] Recurring rules CRUD, including last-day handling for monthly rules (FR-074)
-- [ ] Idempotent catch-up on launch and foreground (I-4)
-- [ ] Local reminder scheduling and permission flow
+- [x] Recurring rules CRUD, including last-day handling for monthly rules (FR-074)
+- [x] Idempotent catch-up on launch and foreground (I-4)
+- [x] Local reminder scheduling and permission flow
 
 ## M9 — Reports and charts
 
@@ -128,17 +128,17 @@ Every requirement in the PRD must have exactly one row here.
 | FR-060 | M7 | Done |
 | FR-061 | M7 | Done |
 | FR-062 | M7 | Done |
-| FR-070 | M8 | Todo |
-| FR-071 | M8 | Todo |
-| FR-072 | M8 | Todo |
-| FR-073 | M8 | Todo |
-| FR-074 | M8 | Todo |
+| FR-070 | M8 | Done |
+| FR-071 | M8 | Done |
+| FR-072 | M8 | Done |
+| FR-073 | M8 | Done |
+| FR-074 | M8 | Done |
 | FR-080 | M9 | Todo |
 | FR-081 | M9 | Todo |
 | FR-082 | M9 | Todo |
 | FR-090 | M10 | Todo |
 | FR-091 | M10 | Todo |
-| FR-092 | M8 | Todo |
+| FR-092 | M8 | Done |
 | FR-100 | M1 | Done |
 | FR-110 | M5 | Done |
 | FR-111 | M5 | Done |

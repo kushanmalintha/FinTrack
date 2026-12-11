@@ -80,14 +80,17 @@ export function deleteCategory(uid: string, id: string): Promise<void> {
 }
 
 /**
- * True when any transaction uses the category (I-5, FR-031). M5 and M6 are covered (loans use transactions, budgets are checked here). M8 adds recurring rules to this check when they start referencing categories.
+ * True when any transaction uses the category (I-5, FR-031). Loans use transactions, and budgets and recurring rules are checked here.
  */
 export async function isCategoryInUse(uid: string, id: string): Promise<boolean> {
   const transactions = collection(db, 'users', uid, 'transactions');
   const result = await getDocs(query(transactions, where('categoryId', '==', id), limit(1)));
   if (!result.empty) return true;
-  // A category with a budget is archived, never deleted (I-5, M6).
-  return hasBudgetForCategory(uid, id);
+  // A category with a budget or a recurring rule is archived, never deleted (I-5, M6, M8).
+  if (await hasBudgetForCategory(uid, id)) return true;
+  const rules = collection(db, 'users', uid, 'recurring');
+  const byRule = await getDocs(query(rules, where('categoryId', '==', id), limit(1)));
+  return !byRule.empty;
 }
 
 /**

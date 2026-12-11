@@ -292,9 +292,26 @@ service cloud.firestore {
                      - resource.data.amountMinor;
       }
 
+      function recurringRef(ruleId) {
+        return /databases/$(database)/documents/users/$(uid)/recurring/$(ruleId);
+      }
+
+      // I-4: a generated occurrence has the id `{ruleId}_{date}`, matches its rule, and is written
+      // in the same write that advances the rule's nextDueDate past the occurrence.
+      function recurringTxCreateOk(d, transactionId) {
+        return !('recurringRuleId' in d)
+               || (transactionId.matches(d.recurringRuleId + '_.*')
+                   && existsAfter(recurringRef(d.recurringRuleId))
+                   && getAfter(recurringRef(d.recurringRuleId)).data.type == d.type
+                   && getAfter(recurringRef(d.recurringRuleId)).data.amountMinor == d.amountMinor
+                   && getAfter(recurringRef(d.recurringRuleId)).data.accountId == d.accountId
+                   && getAfter(recurringRef(d.recurringRuleId)).data.nextDueDate > d.date);
+      }
+
       match /transactions/{transactionId} {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid) && validTransaction(next()) && createdAtIsNow()
+                         && recurringTxCreateOk(next(), transactionId)
                          && (next().type != 'refund' || refundCreateOk(next()))
                          && (next().type != 'loan' || loanTxCreateOk(next(), transactionId))
                          && (next().type != 'loanRepayment' || repaymentCreateOk(next()));
@@ -418,14 +435,22 @@ service cloud.firestore {
                && d.startDate is timestamp
                && d.nextDueDate is timestamp
                && optionalTimestamp(d, 'endDate')
-               && d.reminderDaysBefore is int && d.reminderDaysBefore >= 0
-               && d.reminderDaysBefore <= 30
+               && (d.reminderDaysBefore == null
+                   || (d.reminderDaysBefore is int && d.reminderDaysBefore >= 0
+                       && d.reminderDaysBefore <= 30))
                && d.active is bool;
       }
 
       match /recurring/{ruleId} {
         allow read: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validRecurring(next());
+        allow create: if isOwner(uid) && validRecurring(next());
+        // The type, frequency and start date are locked (FR-073), and the next due date only moves
+        // forward: catch-up and resume advance it, an edit leaves it alone.
+        allow update: if isOwner(uid) && validRecurring(next())
+                         && next().type == resource.data.type
+                         && next().frequency == resource.data.frequency
+                         && next().startDate == resource.data.startDate
+                         && next().nextDueDate >= resource.data.nextDueDate;
         allow delete: if isOwner(uid);
       }
 

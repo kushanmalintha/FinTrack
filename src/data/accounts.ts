@@ -112,5 +112,9 @@ export async function isAccountInUse(uid: string, id: string): Promise<boolean> 
   const asSource = await getDocs(query(transactions, where('accountId', '==', id), limit(1)));
   if (!asSource.empty) return true;
   const asTarget = await getDocs(query(transactions, where('toAccountId', '==', id), limit(1)));
-  return !asTarget.empty;
+  if (!asTarget.empty) return true;
+  // A recurring rule that uses the account keeps it from being deleted (I-5, M8).
+  const rules = collection(db, 'users', uid, 'recurring');
+  const byRule = await getDocs(query(rules, where('accountId', '==', id), limit(1)));
+  return !byRule.empty;
 }
