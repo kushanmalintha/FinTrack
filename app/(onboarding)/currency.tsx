@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
+import { StartDayPicker } from '@/components/StartDayPicker';
 import { CURRENCIES } from '@/domain/currencies';
 import { signOut } from '@/features/auth/actions';
 import { useAuth } from '@/features/auth/auth-context';
@@ -14,6 +15,7 @@ export default function CurrencyScreen() {
   const { user } = useAuth();
   const { colors } = useTheme();
   const [selected, setSelected] = useState<string | null>(null);
+  const [startDay, setStartDay] = useState(1);
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
 
@@ -21,7 +23,7 @@ export default function CurrencyScreen() {
     if (!user) return;
     setBusy(true);
     setError(undefined);
-    const result = await completeOnboarding(user, selected);
+    const result = await completeOnboarding(user, selected, startDay);
     setBusy(false);
     // On success the profile listener fires and the root layout opens the app.
     if (!result.ok) setError(result.error);
@@ -57,6 +59,14 @@ export default function CurrencyScreen() {
           );
         })}
       </View>
+      <AppText variant="subtitle" bold>
+        Budget start day
+      </AppText>
+      <AppText tone="secondary">
+        Your budget period starts on this day each month. Choose 1 to follow the calendar month. You
+        can change it later in Settings.
+      </AppText>
+      <StartDayPicker value={startDay} onChange={setStartDay} />
       {error ? (
         <AppText tone="danger" accessibilityLiveRegion="polite">
           {error}

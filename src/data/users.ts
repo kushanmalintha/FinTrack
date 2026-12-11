@@ -1,4 +1,11 @@
-import { doc, onSnapshot, serverTimestamp, setDoc, type DocumentData } from 'firebase/firestore';
+import {
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  type DocumentData,
+} from 'firebase/firestore';
 
 import type { ThemePreference, UserProfile, UserProfileData } from '@/domain/profile';
 
@@ -50,4 +57,14 @@ export function subscribeProfile(
 /** Creates the profile when onboarding finishes (FR-010). Blocked offline (D-007). */
 export function createProfile(uid: string, profile: UserProfileData): Promise<void> {
   return write(() => setDoc(userDoc(uid), { ...profile, createdAt: serverTimestamp() }));
+}
+
+/** Saves the budget start day (FR-013). History regroups by computation, so nothing else changes. */
+export function updateBudgetStartDay(uid: string, day: number): Promise<void> {
+  return write(() => updateDoc(userDoc(uid), { budgetStartDay: day }));
+}
+
+/** Saves the currency. The caller must first check the currency lock (FR-012). */
+export function updateCurrency(uid: string, code: string, exponent: 0 | 2 | 3): Promise<void> {
+  return write(() => updateDoc(userDoc(uid), { currency: code, currencyExponent: exponent }));
 }

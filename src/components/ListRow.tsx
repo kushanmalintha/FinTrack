@@ -10,6 +10,8 @@ type Props = {
   subtitle?: string;
   left?: ReactNode;
   right?: string;
+  /** Colour for the trailing value, for example the theme income or expense colour. */
+  rightColor?: string;
   /** Dim the row, for archived items. */
   muted?: boolean;
   onPress?: () => void;
@@ -22,6 +24,7 @@ export function ListRow({
   subtitle,
   left,
   right,
+  rightColor,
   muted,
   onPress,
   accessibilityHint,
@@ -49,7 +52,11 @@ export function ListRow({
           </AppText>
         ) : null}
       </View>
-      {right ? <AppText bold>{right}</AppText> : null}
+      {right ? (
+        <AppText bold style={rightColor ? { color: rightColor } : undefined}>
+          {right}
+        </AppText>
+      ) : null}
     </Pressable>
   );
 }

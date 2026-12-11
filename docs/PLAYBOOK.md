@@ -226,7 +226,8 @@ transactions that is excluded from release builds.
 - Set the start day to 25, add transactions on the 24th and 25th, and confirm they fall in different periods.
 - Generate sample data; the list pages smoothly and filters work.
 - The currency can no longer be changed after the first transaction.
-- Read the transaction code in `src/data` and its tests yourself. Then deploy rules and indexes.
+- Read the transaction code in `src/data` and its tests yourself. Then deploy rules and indexes with `firebase deploy --only firestore:rules,firestore:indexes`. The indexes take a few minutes to build; wait until the Firebase console shows them as Enabled before testing the account, category and type filters.
+- Settings (budget start day, currency, and the sample-data buttons) is opened from the home screen. The sample-data buttons appear only when running with `npx expo start`, not in release builds.
 
 **Commit:** `feat(transactions): add, edit, delete, transfers, periods [FR-040]`.
 

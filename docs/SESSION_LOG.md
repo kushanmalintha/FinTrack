@@ -18,6 +18,18 @@
 
 ---
 
+## Session 10 — 2026-12-11 — M3 transactions
+
+**Goal:** Build M3: income, expense and transfer with atomic balance updates, budget periods, start-day setting, paginated and filtered list, home summary, currency lock, indexes, dev sample data.
+**Done:** `periodFor` and helpers with tests for start days 1, 25 and 28, the 24th/25th boundary, year rollover and leap years (D-018, FR-013). Pure balance logic (`balanceDeltas`, `editDeltas`, `deleteDeltas`, `periodTotals`, filters, grouping) and form validation, with tests that create-then-delete nets to zero and edit equals delete-old plus create-new (I-1, FR-045). `src/data/transactions.ts`: create, edit and delete each in one `runTransaction` with `increment` on the balances, transfers touching two accounts (FR-040, FR-041, FR-044, D-014); a pager of 50 with one server filter plus client filters, merging transfers into an account (FR-042, NFR-004); live period listener for the home summary (FR-043). Screens: transactions list with period stepper and filters, add and edit, settings with start day and currency (locked after the first transaction, FR-012), start day also in onboarding. Four composite indexes and rules tests for the exact write shapes the repository uses. Dev-only sample data (100 transactions), confirmed absent from the Android release bundle. On branch `m3-transactions`. `npm test` (169), `npm run test:rules` (112), typecheck, lint, `expo-doctor` and an Android export pass. The owner verified the flows on a phone; the eight requirement rows are `Done`.
+**Docs changed:** ARCHITECTURE.md (periods, I-1 as built, indexes and query strategy, transaction, currency-lock and start-day flows, datetimepicker, structure). ROADMAP.md (M3 tasks ticked, eight rows In progress). PLAYBOOK.md (M3 deploy command, index wait, where Settings and the dev tools are).
+**Decisions made:** none.
+**Mismatches found:** ARCHITECTURE.md said create and delete use `writeBatch`; the code uses `runTransaction` for all three so a missing account fails the write, and the doc now says so. The rules needed no change: they already accepted the repository's write shapes, which new emulator tests now prove. A sample-data test caught generated dates later than now; fixed. A currency change that alters the number of decimals is refused while accounts exist (not stated in the PRD, protects stored minor units).
+**Next:** Plan M4 (adjustments and refunds): confirm its owner steps in `docs/PLAYBOOK.md` first.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 9 — 2026-12-11 — M2 accounts and categories
 
 **Goal:** Build M2: default categories, accounts and categories CRUD with archive, balances and total, icon and colour pickers.

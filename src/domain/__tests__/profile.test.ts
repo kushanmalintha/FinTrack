@@ -1,6 +1,10 @@
 import { buildProfile, fallbackDisplayName } from '../profile';
 
 describe('buildProfile', () => {
+  it('stores the chosen budget start day', () => {
+    expect(buildProfile('A', 'USD', 25).budgetStartDay).toBe(25);
+  });
+
   it('builds the onboarding profile with defaults', () => {
     expect(buildProfile('Kushan', 'LKR')).toEqual({
       displayName: 'Kushan',

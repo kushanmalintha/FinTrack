@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
@@ -11,9 +11,13 @@ import { Screen } from '@/components/Screen';
 import { accountTypeLabel, activeAccounts, totalBalance } from '@/domain/accounts';
 import { ACCOUNT_TYPE_ICONS } from '@/domain/category-icons';
 import { formatMinor } from '@/domain/money';
+import { currentPeriod } from '@/domain/periods';
+import { periodTotals } from '@/domain/transactions';
 import { useAccounts } from '@/features/accounts/accounts-context';
 import { signOut } from '@/features/auth/actions';
 import { useProfile } from '@/features/auth/profile-context';
+import { PeriodSummary } from '@/features/transactions/PeriodSummary';
+import { usePeriodTransactions } from '@/features/transactions/use-period-transactions';
 import { radius, spacing, useTheme } from '@/theme';
 
 export default function HomeScreen() {
@@ -22,6 +26,14 @@ export default function HomeScreen() {
   const profile = useProfile();
   const { status, accounts, retry } = useAccounts();
   const [showArchived, setShowArchived] = useState(false);
+
+  const startDay = profile.status === 'ready' ? profile.profile.budgetStartDay : 1;
+  const period = useMemo(() => currentPeriod(new Date(), startDay), [startDay]);
+  const periodTx = usePeriodTransactions(
+    profile.status === 'ready' ? period.start.getTime() : null,
+    profile.status === 'ready' ? period.endExclusive.getTime() : null,
+  );
+  const totals = periodTx.state.status === 'ready' ? periodTotals(periodTx.state.data) : null;
 
   if (profile.status !== 'ready') return <CenteredMessage loading />;
   const { currency, displayName } = profile.profile;
@@ -73,6 +85,15 @@ export default function HomeScreen() {
         </AppText>
       </View>
 
+      <PeriodSummary period={period} totals={totals} currency={currency} />
+
+      <Button title="Add transaction" onPress={() => router.push('/transactions/new')} />
+      <Button
+        title="View transactions"
+        variant="secondary"
+        onPress={() => router.push('/transactions')}
+      />
+
       <View style={{ gap: spacing.sm }}>
         <AppText variant="subtitle" bold>
           Accounts
@@ -108,6 +129,7 @@ export default function HomeScreen() {
         variant="secondary"
         onPress={() => router.push('/categories')}
       />
+      <Button title="Settings" variant="secondary" onPress={() => router.push('/settings')} />
       <Button title="Sign out" variant="text" onPress={() => void signOut()} />
     </Screen>
   );

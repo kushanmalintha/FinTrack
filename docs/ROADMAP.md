@@ -37,12 +37,12 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M3 — Transactions
 
-- [ ] `periodFor` budget-period function with unit tests (D-018)
-- [ ] Budget start day setting in onboarding and settings
-- [ ] Add, edit, delete income and expense with atomic balance updates (I-1)
-- [ ] Transfers between accounts (D-014)
-- [ ] Paginated list with filters
-- [ ] Home summary for the current budget period
+- [x] `periodFor` budget-period function with unit tests (D-018)
+- [x] Budget start day setting in onboarding and settings
+- [x] Add, edit, delete income and expense with atomic balance updates (I-1)
+- [x] Transfers between accounts (D-014)
+- [x] Paginated list with filters
+- [x] Home summary for the current budget period
 
 ## M4 — Adjustments and refunds
 
@@ -102,8 +102,8 @@ Every requirement in the PRD must have exactly one row here.
 | FR-005 | M10 | Todo |
 | FR-010 | M1 | Done |
 | FR-011 | M2 | Done |
-| FR-012 | M3 | Todo |
-| FR-013 | M3 | Todo |
+| FR-012 | M3 | Done |
+| FR-013 | M3 | Done |
 | FR-014 | M2 | Done |
 | FR-020 | M2 | Done |
 | FR-021 | M2 | Done |
@@ -111,11 +111,11 @@ Every requirement in the PRD must have exactly one row here.
 | FR-030 | M2 | Done |
 | FR-031 | M2 | Done |
 | FR-032 | M2 | Done |
-| FR-040 | M3 | Todo |
-| FR-041 | M3 | Todo |
-| FR-042 | M3 | Todo |
-| FR-043 | M3 | Todo |
-| FR-044 | M3 | Todo |
+| FR-040 | M3 | Done |
+| FR-041 | M3 | Done |
+| FR-042 | M3 | Done |
+| FR-043 | M3 | Done |
+| FR-044 | M3 | Done |
 | FR-045 | M4 | Todo |
 | FR-046 | M4 | Todo |
 | FR-047 | M4 | Todo |
@@ -148,7 +148,7 @@ Every requirement in the PRD must have exactly one row here.
 | NFR-001 | M0 | Done |
 | NFR-002 | M1 | Done |
 | NFR-003 | M0 | Done |
-| NFR-004 | M3 | Todo |
+| NFR-004 | M3 | Done |
 | NFR-005 | M10 | Todo |
 | NFR-006 | M10 | Todo |
 | NFR-007 | M10 | Todo |

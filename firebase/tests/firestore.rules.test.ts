@@ -8,6 +8,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  increment,
   serverTimestamp,
   setDoc,
   setLogLevel,
@@ -561,5 +562,95 @@ describe('loans', () => {
     ['empty counterparty', { counterparty: '' }],
   ])('rejects %s', async (_name, over) => {
     await assertFails(create(loan(over)));
+  });
+});
+
+// ---------- Write shapes used by the transaction repository (I-1) ----------
+
+describe('transaction writes with balance updates', () => {
+  const txPath = (id: string) => `users/${ALICE}/transactions/${id}`;
+  const accPath = (id: string) => `users/${ALICE}/accounts/${id}`;
+  const seedAccounts = async () => {
+    await seed(accPath('acc1'), plain(account()));
+    await seed(accPath('acc2'), plain(account({ name: 'Bank', type: 'bank' })));
+  };
+  const balanceOf = async (id: string) =>
+    (await getDoc(doc(env.authenticatedContext(ALICE).firestore(), accPath(id)))).data()
+      ?.balanceMinor;
+
+  it('creates an expense and lowers the balance in one batch', async () => {
+    await seedAccounts();
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.set(doc(db, txPath('t1')), transactions.expense);
+    batch.update(doc(db, accPath('acc1')), { balanceMinor: increment(-2500) });
+    await assertSucceeds(batch.commit());
+    expect(await balanceOf('acc1')).toBe(7500);
+  });
+
+  it('creates a transfer and changes both balances in one batch', async () => {
+    await seedAccounts();
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.set(doc(db, txPath('t1')), transactions.transfer);
+    batch.update(doc(db, accPath('acc1')), { balanceMinor: increment(-2500) });
+    batch.update(doc(db, accPath('acc2')), { balanceMinor: increment(2500) });
+    await assertSucceeds(batch.commit());
+    expect(await balanceOf('acc1')).toBe(7500);
+    expect(await balanceOf('acc2')).toBe(12500);
+  });
+
+  it('deletes a transaction and restores the balance in one batch', async () => {
+    await seedAccounts();
+    await seed(txPath('t1'), plain(transactions.expense));
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.delete(doc(db, txPath('t1')));
+    batch.update(doc(db, accPath('acc1')), { balanceMinor: increment(2500) });
+    await assertSucceeds(batch.commit());
+    expect(await balanceOf('acc1')).toBe(12500);
+  });
+
+  it('edits amount and account with a partial update (runTransaction shape)', async () => {
+    await seedAccounts();
+    await seed(txPath('t1'), plain(transactions.expense));
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.update(doc(db, txPath('t1')), {
+      amountMinor: 4000,
+      accountId: 'acc2',
+      date: today(),
+      note: 'edited',
+      categoryId: 'cat1',
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, accPath('acc1')), { balanceMinor: increment(2500) });
+    batch.update(doc(db, accPath('acc2')), { balanceMinor: increment(-4000) });
+    await assertSucceeds(batch.commit());
+    expect(await balanceOf('acc1')).toBe(12500);
+    expect(await balanceOf('acc2')).toBe(6000);
+  });
+
+  it('rejects an edit that does not refresh updatedAt', async () => {
+    await seed(txPath('t1'), plain(transactions.expense));
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.update(doc(db, txPath('t1')), { amountMinor: 4000 });
+    await assertFails(batch.commit());
+  });
+
+  it('rejects a batch whose transaction is invalid, so no balance changes', async () => {
+    await seedAccounts();
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.set(doc(db, txPath('t1')), { ...transactions.expense, amountMinor: 0 });
+    batch.update(doc(db, accPath('acc1')), { balanceMinor: increment(0) });
+    await assertFails(batch.commit());
+    expect(await balanceOf('acc1')).toBe(10000);
+  });
+
+  it('denies another user writing a transaction into this account', async () => {
+    await seedAccounts();
+    await assertFails(setDoc(doc(bob(), txPath('t1')), transactions.expense));
   });
 });

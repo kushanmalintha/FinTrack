@@ -65,6 +65,7 @@ Libraries added at M2:
 | Package | Version | Notes |
 |---|---|---|
 | `@expo/vector-icons` | ^15.1.1 | MaterialCommunityIcons only (D-021). Bundled with Expo Go. |
+| `@react-native-community/datetimepicker` | 9.2.1 | Android date dialog for the transaction date. Bundled with Expo Go. |
 | `expo-font` | ~58.0.12 | Required peer dependency of `@expo/vector-icons` (`expo-doctor` fails without it). |
 
 Tests: `npm test` runs the React Native Jest suite (everything except `firebase/`). `npm run test:rules` starts the Firestore emulator and runs `firebase/tests/` in Node. It needs Java. `typedRoutes` is off so `npm run typecheck` does not depend on generated files.
@@ -75,7 +76,7 @@ Tests: `npm test` runs the React Native Jest suite (everything except `firebase/
 app/                  Expo Router routes. Thin: no business logic.
   (auth)/             sign-in, sign-up, reset-password
   (onboarding)/       currency selection
-  (tabs)/             home, transactions, budgets, goals, reports. At M2 it is a stack with home, accounts/new, accounts/[id], categories/index, categories/new and categories/[id]; the tab bar arrives in M3 and later. Its layout mounts one shared listener for accounts and one for categories, and seeds the default categories.
+  (tabs)/             home, transactions, budgets, goals, reports. At M3 it is a stack with home, accounts/new, accounts/[id], categories/index, categories/new, categories/[id], transactions/index (list and filters), transactions/new, transactions/[id] and settings (budget start day, currency, and in development builds the sample-data tools); the tab bar arrives with the later milestones. Its layout mounts one shared listener for accounts and one for categories, and seeds the default categories.
 src/
   domain/             Pure TypeScript: money, budget periods, recurrence dates, budget math, default categories, types. Unit-tested.
   data/               Firebase init, Firestore converters, repository functions (D-012)
@@ -83,6 +84,7 @@ src/
   components/         Shared UI
   theme/              Light and dark tokens
   lib/                Connectivity guard, notification helpers
+  dev/                Development-only sample-data tool (100 transactions). Required only when `__DEV__` is true, so release bundles do not contain it.
 firebase/             firestore.rules, firestore.indexes.json, tests/ (rules tests). firebase.json and .firebaserc are in the repo root, where the Firebase CLI looks for them.
 docs/                 Project documentation
 ```
@@ -107,7 +109,7 @@ All data is under `users/{uid}`. Field names are camelCase. Amounts are integers
 
 ### Budget periods (D-018)
 
-`periodFor(date, startDay)` in `src/domain/` returns the period's start date, end date and `periodKey` (`YYYY-MM` of the month in which the period ends).
+`periodFor(date, startDay)` in `src/domain/periods.ts` returns the period's `start` (local midnight, inclusive), `endExclusive` (local midnight of the next period's first day) and `periodKey` (`YYYY-MM` of the month in which the period ends). `currentPeriod`, `shiftPeriod` and `periodLabel` sit beside it.
 
 - Start day 1: the calendar month of the date.
 - Start day above 1 and the date's day is on or after the start day: the period starts in the date's month and ends in the next month, so the key is the next month.
@@ -117,7 +119,7 @@ Queries use a date range on `date`. No period is stored on transactions, so chan
 
 ### Invariants
 
-- **I-1 Account balance.** `balanceMinor` starts at `openingBalanceMinor` and changes by the balance effect of each transaction type, as defined in the type table in PRD section 4.5. It is stored (to avoid reading all transactions) and must change in the same atomic write as the transaction. A transfer changes two balances in one write. Create and delete use `writeBatch` with `increment(delta)`. Edit uses `runTransaction` and applies the difference between old and new values, including a changed account.
+- **I-1 Account balance.** `balanceMinor` starts at `openingBalanceMinor` and changes by the balance effect of each transaction type, as defined in the type table in PRD section 4.5. It is stored (to avoid reading all transactions) and must change in the same atomic write as the transaction. A transfer changes two balances in one write. Create, edit and delete each run in one `runTransaction` (`src/data/transactions.ts`) that first confirms every affected account exists (a delete tolerates an account that is already gone), then writes the transaction and applies `increment(delta)` to each balance. Edit and delete read the stored transaction inside the transaction and use the deltas from `src/domain/transactions.ts` (`balanceDeltas`, `editDeltas`, `deleteDeltas`), so an edit applies only the net difference, including a changed account. The type of a transaction never changes after it is created (rules).
 - **I-2 Goal total.** `savedMinor` changes atomically with each contribution, the same way as I-1. Contributions never touch account balances (D-015).
 - **I-3 Budget spent is never stored.** It is computed from transactions in the category for the budget period: expenses minus refunds.
 - **I-4 Recurring idempotency.** Generated transactions use the document id `{ruleId}_{dueDate}`. Catch-up for a rule runs inside `runTransaction`, re-reads the rule, and skips any occurrence that already exists. Advancing `nextDueDate` is part of the same write.
@@ -127,7 +129,7 @@ Queries use a date range on `date`. No period is stored on transactions, so chan
 
 ### Indexes
 
-Composite indexes live in `firebase/firestore.indexes.json`. Expected: `accountId` with `date`, `categoryId` with `date`, and `type` with `date` on transactions. Confirm against the real queries at M3.
+Composite indexes live in `firebase/firestore.indexes.json`, all on `transactions` with `date` descending: `accountId`, `toAccountId`, `categoryId` and `type`. The list queries one equality field plus the period's date range and orders by `date` (`createTransactionPager`). The server filters on the account if one is chosen (and a second query on `toAccountId` brings in transfers into that account), otherwise on the category, otherwise on the type; any further filter is applied on the device. A page is 50 transactions (NFR-004). The home summary uses a live listener on the period's date range, which needs no composite index.
 
 ## 5. Security rules
 
@@ -154,6 +156,12 @@ Firebase client config values are not secrets, but they are kept in `.env` (`EXP
 **Every write (D-007, FR-100).** Check connectivity first and block with a message if offline. Await the Firestore write with a timeout, because offline the promise never resolves. Show a failure message on timeout and do not assume success. Implemented by `guardedWrite` in `src/lib/write-guard.ts` (10 second default timeout), which `src/data/write.ts` applies to every Firestore write. Sign-in, sign-up and password reset check connectivity too. `OfflineBanner` shows while the device is offline. After a timeout the write may still reach the server, so the outcome is unknown and the screen must re-read.
 
 **Default categories (FR-014).** When the profile is ready and `defaultCategoriesSeeded` is not true, `ensureDefaultCategories` (`src/data/categories.ts`) runs one Firestore transaction: it re-reads the profile, and if the flag is still unset it writes the 19 categories from `src/domain/default-categories.ts` under fixed ids (`default-...`) and sets the flag. Nothing is written if it is interrupted, and a second run sees the flag and does nothing, so it is safe to repeat and it also covers accounts created before M2. It runs at most once per launch.
+
+**Transactions (FR-040, FR-041, FR-044).** One form adds, edits and deletes income, expense and transfer. The date is stored as a Firestore timestamp: the chosen day with the time of entry, so same-day items sort by entry time. Amount, account and category can change on edit; the type cannot. A transfer changes two balances in one transaction. All balance and period logic is pure code in `src/domain/` (`transactions.ts`, `periods.ts`, `transaction-form.ts`) with unit tests; the repository only reads, applies deltas and writes. The list reloads when the screen regains focus.
+
+**Currency lock (FR-012).** The currency can be changed in Settings only while the user has no transaction (`hasAnyTransaction`, a one-document query). Rules cannot enforce this, so it is checked in code. A currency with a different number of decimals is also refused while accounts exist, because stored minor units would change value.
+
+**Budget start day (FR-013).** Chosen during onboarding and changeable in Settings. It only changes `users/{uid}.budgetStartDay`; history regroups by computation.
 
 **Archive or delete (I-5, FR-021, FR-031).** Before offering Delete, the app checks for a transaction that uses the account (as source or transfer target) or the category (`isAccountInUse`, `isCategoryInUse`, one-document queries). In use means archive only. A failed check counts as in use. M5, M6 and M8 add loans, budgets and recurring rules to these checks. Editing an account's opening balance changes `balanceMinor` by the same difference in one transaction (I-1). A category's kind cannot change after it is created (enforced by the rules).
 

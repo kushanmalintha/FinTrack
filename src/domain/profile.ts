@@ -27,13 +27,17 @@ export type UserProfile = UserProfileData & {
  * Builds the profile written when onboarding finishes (FR-010).
  * Throws for an unsupported currency code.
  */
-export function buildProfile(displayName: string, currencyCode: string): UserProfileData {
+export function buildProfile(
+  displayName: string,
+  currencyCode: string,
+  budgetStartDay = 1,
+): UserProfileData {
   const name = displayName.trim().slice(0, DISPLAY_NAME_MAX);
   return {
     displayName: name === '' ? 'FinTrack user' : name,
     currency: currencyCode,
     currencyExponent: getExponent(currencyCode),
-    budgetStartDay: 1,
+    budgetStartDay,
     themePreference: 'system',
     onboardingComplete: true,
   };
