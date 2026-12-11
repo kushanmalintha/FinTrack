@@ -341,6 +341,11 @@ service cloud.firestore {
 
       // ---------- goals and contributions ----------
 
+      function goalRef(goalId) {
+        return /databases/$(database)/documents/users/$(uid)/goals/$(goalId);
+      }
+
+      // A goal is complete exactly while the saved amount has reached the target (FR-062).
       function validGoal(d) {
         return d.keys().hasAll(['name', 'targetMinor', 'savedMinor'])
                && d.keys().hasOnly(
@@ -349,7 +354,8 @@ service cloud.firestore {
                && positiveMinor(d.targetMinor)
                && nonNegativeMinor(d.savedMinor)
                && optionalTimestamp(d, 'targetDate')
-               && optionalTimestamp(d, 'completedAt');
+               && optionalTimestamp(d, 'completedAt')
+               && ((d.savedMinor >= d.targetMinor) == (d.get('completedAt', null) is timestamp));
       }
 
       function validContribution(d) {
@@ -361,15 +367,35 @@ service cloud.firestore {
                && str(d.note, 0, 200);
       }
 
+      function contributionDelta(d) {
+        return d.direction == 'add' ? d.amountMinor : -d.amountMinor;
+      }
+
+      // I-2: a contribution is written in the same write that moves the goal's saved amount by
+      // exactly its amount. Rules cannot stop a client changing savedMinor on its own.
+      function contributionCreateOk(d, goalId) {
+        return getAfter(goalRef(goalId)).data.savedMinor
+               == get(goalRef(goalId)).data.savedMinor + contributionDelta(d);
+      }
+
+      // Removing a contribution reverses it, or the goal itself is being deleted.
+      function contributionDeleteOk(d, goalId) {
+        return !existsAfter(goalRef(goalId))
+               || getAfter(goalRef(goalId)).data.savedMinor
+                  == get(goalRef(goalId)).data.savedMinor - contributionDelta(d);
+      }
+
       match /goals/{goalId} {
         allow read: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validGoal(next());
+        allow create: if isOwner(uid) && validGoal(next()) && next().savedMinor == 0;
+        allow update: if isOwner(uid) && validGoal(next());
         allow delete: if isOwner(uid);
 
         match /contributions/{contributionId} {
           allow read: if isOwner(uid);
-          allow create, update: if isOwner(uid) && validContribution(next());
-          allow delete: if isOwner(uid);
+          allow create: if isOwner(uid) && validContribution(next())
+                           && contributionCreateOk(next(), goalId);
+          allow delete: if isOwner(uid) && contributionDeleteOk(resource.data, goalId);
         }
       }
 

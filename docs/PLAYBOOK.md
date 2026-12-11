@@ -324,6 +324,9 @@ the sum of contributions after adds, withdrawals and deletions.
 - Create a goal, add and withdraw contributions, and see the progress.
 - Reaching the target marks it complete.
 - Account balances are untouched by contributions.
+- Withdrawing below the target reopens a completed goal; deleting a contribution corrects the saved amount; a withdrawal larger than the saved amount is rejected.
+- Deploy the updated rules first: `firebase deploy --only firestore:rules`. Contributions fail until they are deployed, because the rules now require each one to move the goal total in the same write.
+- Goals is opened with the "Savings goals" button on the home screen. Tap a goal to add or withdraw, tap a history row to delete it, or edit and delete the goal at the bottom.
 
 **Commit:** `feat(goals): savings goals [FR-060]`.
 

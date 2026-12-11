@@ -18,6 +18,18 @@
 
 ---
 
+## Session 14 — 2026-12-11 — M7 savings goals
+
+**Goal:** Build M7: goals CRUD, add and withdraw contributions with history, progress and completion.
+**Done:** `src/domain/goals.ts` (contribution arithmetic, withdraw and removal guards, integer progress capped at 100, `completedAtFor`, sorting) and `src/domain/goal-form.ts` validators (FR-060, FR-061, FR-062, I-2). `src/data/goals.ts`: create, edit (recomputes completion), delete with contributions, and create and delete contribution, each in one `runTransaction` that keeps `savedMinor` and `completedAt` in step; no account is touched (D-015). `src/features/goals/` provider, actions and forms; screens under `app/(tabs)/goals/` and a home entry. Rules now require `completedAt` exactly when the target is reached, a new goal at 0, and each contribution to move the goal total in the same write; contributions cannot be edited. 13 net new rules tests, plus domain, form and data tests (query shape asserted). `npm test` (255), `npm run test:rules` (151), typecheck and prettier pass. The owner deployed the rules and verified the flows on a phone; FR-060 to FR-062 are `Done`.
+**Docs changed:** ARCHITECTURE.md (I-2 as built, goal rules, goal screens). ROADMAP.md (M7 task ticked, three rows In progress). PLAYBOOK.md (M7 deploy and where goals live).
+**Decisions made:** none.
+**Mismatches found:** The old rules allowed a contribution on its own and a generic collection test wrote one; both were replaced with batch-shaped tests. Contribution delete rules must allow removal together with the goal, so `deleteGoal` puts the goal in the first batch (the plan had it last). A currency change that alters decimals is only refused while accounts exist, so goals (like budgets and loans) are not covered by that lock; not stated in the PRD, left as is.
+**Next:** Plan M8 (recurring bills and reminders).
+**Blockers / open questions:** none.
+
+---
+
 ## Session 13 — 2026-12-11 — M6 budgets and alerts
 
 **Goal:** Build M6: category budgets with live progress, the optional overall budget, alerts at 80 and 100 percent, in-app notices and local notifications.

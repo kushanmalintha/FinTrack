@@ -4,7 +4,7 @@
 > **Does not contain:** requirement wording (PRD.md). Requirements appear here by ID only.
 > **Last updated:** 2026-12-11
 
-**Current milestone:** M0
+**Current milestone:** M7
 
 **Status values:** `Todo`, `In progress`, `Done`, `Deferred`.
 A requirement becomes `Done` only when it works on a device and its tests pass. A milestone has no status of its own: it is done when every requirement mapped to it is `Done`.
@@ -66,7 +66,7 @@ A requirement becomes `Done` only when it works on a device and its tests pass. 
 
 ## M7 — Savings goals
 
-- [ ] Goals CRUD, contributions, progress, completion
+- [x] Goals CRUD, contributions, progress, completion
 
 ## M8 — Recurring bills and reminders
 
@@ -125,9 +125,9 @@ Every requirement in the PRD must have exactly one row here.
 | FR-052 | M6 | Done |
 | FR-053 | M6 | Done |
 | FR-054 | M6 | Done |
-| FR-060 | M7 | Todo |
-| FR-061 | M7 | Todo |
-| FR-062 | M7 | Todo |
+| FR-060 | M7 | Done |
+| FR-061 | M7 | Done |
+| FR-062 | M7 | Done |
 | FR-070 | M8 | Todo |
 | FR-071 | M8 | Todo |
 | FR-072 | M8 | Todo |

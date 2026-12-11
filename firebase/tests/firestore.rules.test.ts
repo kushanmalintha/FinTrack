@@ -159,7 +159,6 @@ const collections: Array<[string, () => Record<string, unknown>]> = [
   ['categories', category],
   ['transactions', () => transactions.income],
   ['goals', goal],
-  ['goals/g1/contributions', contribution],
   ['recurring', recurring],
 ];
 
@@ -557,8 +556,22 @@ describe('budgets', () => {
 describe('goals', () => {
   const createGoal = (data: Record<string, unknown>) =>
     setDoc(doc(alice(), path(ALICE, 'goals')), data);
-  const createContribution = (data: Record<string, unknown>) =>
-    setDoc(doc(alice(), path(ALICE, 'goals/g1/contributions')), data);
+  const goalPath = `users/${ALICE}/goals/g1`;
+  const contributionPath = (id: string) => `${goalPath}/contributions/${id}`;
+  const reachedAt = () => Timestamp.fromDate(new Date());
+
+  /** A contribution written in the same batch as the goal's new saved amount (I-2). */
+  async function contribute(
+    data: Record<string, unknown>,
+    goalUpdate: Record<string, unknown>,
+    id = 'c1',
+  ) {
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.set(doc(db, contributionPath(id)), data);
+    batch.update(doc(db, goalPath), goalUpdate);
+    return batch.commit();
+  }
 
   it('allows optional dates', async () => {
     await assertSucceeds(createGoal(goal({ targetDate: today(), completedAt: null })));
@@ -569,14 +582,113 @@ describe('goals', () => {
     ['negative saved amount', { savedMinor: -1 }],
     ['non-timestamp targetDate', { targetDate: 'soon' }],
     ['empty name', { name: '' }],
+    ['a new goal that already has savings', { savedMinor: 100 }],
+    ['completedAt while below the target', { completedAt: today() }],
   ])('rejects a goal with %s', async (_name, over) => {
     await assertFails(createGoal(goal(over)));
   });
 
-  it('allows a withdraw contribution and rejects bad ones', async () => {
-    await assertSucceeds(createContribution(contribution({ direction: 'withdraw' })));
-    await assertFails(createContribution(contribution({ direction: 'borrow' })));
-    await assertFails(createContribution(contribution({ amountMinor: 0 })));
+  it('lets the owner edit the name, target and date without touching savings', async () => {
+    await seed(goalPath, goal({ savedMinor: 5000 }));
+    await assertSucceeds(updateDoc(doc(alice(), goalPath), { name: 'Phone', targetMinor: 90000 }));
+  });
+
+  it('requires completedAt exactly when the target is reached', async () => {
+    await seed(goalPath, goal({ savedMinor: 5000 }));
+    await assertFails(updateDoc(doc(alice(), goalPath), { targetMinor: 5000 }));
+    await assertSucceeds(
+      updateDoc(doc(alice(), goalPath), { targetMinor: 5000, completedAt: reachedAt() }),
+    );
+    await assertFails(updateDoc(doc(alice(), goalPath), { targetMinor: 9000 }));
+    await assertSucceeds(
+      updateDoc(doc(alice(), goalPath), { targetMinor: 9000, completedAt: null }),
+    );
+  });
+
+  it('allows an add contribution that raises savedMinor by its amount', async () => {
+    await seed(goalPath, goal());
+    await assertSucceeds(contribute(contribution({ amountMinor: 1000 }), { savedMinor: 1000 }));
+  });
+
+  it('allows a withdraw contribution that lowers savedMinor by its amount', async () => {
+    await seed(goalPath, goal({ savedMinor: 5000 }));
+    await assertSucceeds(
+      contribute(contribution({ amountMinor: 2000, direction: 'withdraw' }), { savedMinor: 3000 }),
+    );
+  });
+
+  it('allows the contribution that reaches the target with completedAt', async () => {
+    await seed(goalPath, goal({ targetMinor: 5000, savedMinor: 4000 }));
+    await assertSucceeds(
+      contribute(contribution({ amountMinor: 1000 }), {
+        savedMinor: 5000,
+        completedAt: reachedAt(),
+      }),
+    );
+  });
+
+  it('rejects a contribution without the matching goal change', async () => {
+    await seed(goalPath, goal());
+    await assertFails(setDoc(doc(alice(), contributionPath('c1')), contribution()));
+  });
+
+  it('rejects a contribution that disagrees with the goal total', async () => {
+    await seed(goalPath, goal({ savedMinor: 5000 }));
+    await assertFails(contribute(contribution({ amountMinor: 1000 }), { savedMinor: 5500 }));
+    await assertFails(
+      contribute(contribution({ amountMinor: 1000, direction: 'withdraw' }), { savedMinor: 6000 }),
+    );
+  });
+
+  it('rejects a withdrawal larger than the saved amount', async () => {
+    await seed(goalPath, goal({ savedMinor: 500 }));
+    await assertFails(
+      contribute(contribution({ amountMinor: 1000, direction: 'withdraw' }), { savedMinor: -500 }),
+    );
+  });
+
+  it('rejects bad contributions', async () => {
+    await seed(goalPath, goal({ savedMinor: 5000 }));
+    await assertFails(contribute(contribution({ direction: 'borrow' }), { savedMinor: 6000 }));
+    await assertFails(contribute(contribution({ amountMinor: 0 }), { savedMinor: 5000 }));
+  });
+
+  it('does not allow a contribution to be edited', async () => {
+    await seed(goalPath, goal({ savedMinor: 1000 }));
+    await seed(contributionPath('c1'), contribution({ amountMinor: 1000 }));
+    await assertFails(updateDoc(doc(alice(), contributionPath('c1')), { amountMinor: 2000 }));
+  });
+
+  it('allows deleting a contribution that reverses the goal total', async () => {
+    await seed(goalPath, goal({ savedMinor: 1000 }));
+    await seed(contributionPath('c1'), contribution({ amountMinor: 1000 }));
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.delete(doc(db, contributionPath('c1')));
+    batch.update(doc(db, goalPath), { savedMinor: 0 });
+    await assertSucceeds(batch.commit());
+  });
+
+  it('rejects deleting a contribution without reversing it', async () => {
+    await seed(goalPath, goal({ savedMinor: 1000 }));
+    await seed(contributionPath('c1'), contribution({ amountMinor: 1000 }));
+    await assertFails(deleteDoc(doc(alice(), contributionPath('c1'))));
+  });
+
+  it('allows deleting a goal together with its contributions', async () => {
+    await seed(goalPath, goal({ savedMinor: 1000 }));
+    await seed(contributionPath('c1'), contribution({ amountMinor: 1000 }));
+    const db = alice();
+    const batch = writeBatch(db);
+    batch.delete(doc(db, goalPath));
+    batch.delete(doc(db, contributionPath('c1')));
+    await assertSucceeds(batch.commit());
+  });
+
+  it('denies another user access to goals and contributions', async () => {
+    await seed(goalPath, goal());
+    await assertFails(getDoc(doc(bob(), goalPath)));
+    await assertFails(deleteDoc(doc(bob(), goalPath)));
   });
 });
 

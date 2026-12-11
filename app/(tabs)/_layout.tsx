@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { AccountsProvider } from '@/features/accounts/accounts-context';
 import { AlertNoticeProvider } from '@/features/budgets/alert-notice';
 import { BudgetsProvider } from '@/features/budgets/budgets-context';
+import { GoalsProvider } from '@/features/goals/goals-context';
 import { LoansProvider } from '@/features/loans/loans-context';
 import { CategoriesProvider } from '@/features/categories/categories-context';
 import { useSeedDefaultCategories } from '@/features/categories/use-seed-default-categories';
@@ -22,10 +23,12 @@ export default function TabsLayout() {
         <LoansProvider>
           <BudgetsProvider>
             <AlertNoticeProvider>
-              <Seeder />
-              <View style={{ flex: 1 }}>
-                <Stack screenOptions={{ headerShown: false }} />
-              </View>
+              <GoalsProvider>
+                <Seeder />
+                <View style={{ flex: 1 }}>
+                  <Stack screenOptions={{ headerShown: false }} />
+                </View>
+              </GoalsProvider>
             </AlertNoticeProvider>
           </BudgetsProvider>
         </LoansProvider>
