@@ -29,6 +29,17 @@
           "imageWidth": 76
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "3b92130f-0304-4b34-a84d-b6f6f50cd40c"
+      }
+    },
+    "owner": "kushan21"
   }
 }
