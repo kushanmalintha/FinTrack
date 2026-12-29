@@ -2,9 +2,9 @@
 
 > **Owns:** what is being worked on and the status of every requirement.
 > **Does not contain:** requirement wording (PRD.md). Requirements appear here by ID only.
-> **Last updated:** 2026-12-11
+> **Last updated:** 2026-12-29
 
-**Current milestone:** M10
+**Current milestone:** none. M0 to M10 are done (v1.0.0).
 
 **Status values:** `Todo`, `In progress`, `Done`, `Deferred`.
 A requirement becomes `Done` only when it works on a device and its tests pass. A milestone has no status of its own: it is done when every requirement mapped to it is `Done`.
@@ -106,7 +106,7 @@ Every requirement in the PRD must have exactly one row here.
 | FR-002 | M1 | Deferred |
 | FR-003 | M1 | Done |
 | FR-004 | M1 | Done |
-| FR-005 | M10 | In progress |
+| FR-005 | M10 | Done |
 | FR-010 | M1 | Done |
 | FR-011 | M2 | Done |
 | FR-012 | M3 | Done |
@@ -143,8 +143,8 @@ Every requirement in the PRD must have exactly one row here.
 | FR-080 | M9 | Done |
 | FR-081 | M9 | Done |
 | FR-082 | M9 | Done |
-| FR-090 | M10 | In progress |
-| FR-091 | M10 | In progress |
+| FR-090 | M10 | Done |
+| FR-091 | M10 | Done |
 | FR-092 | M8 | Done |
 | FR-100 | M1 | Done |
 | FR-110 | M5 | Done |
@@ -156,8 +156,8 @@ Every requirement in the PRD must have exactly one row here.
 | NFR-002 | M1 | Done |
 | NFR-003 | M0 | Done |
 | NFR-004 | M3 | Done |
-| NFR-005 | M10 | In progress |
-| NFR-006 | M10 | In progress |
-| NFR-007 | M10 | In progress |
+| NFR-005 | M10 | Done |
+| NFR-006 | M10 | Done |
+| NFR-007 | M10 | Done |
 | NFR-008 | M0 | Done |
-| NFR-009 | M9.5 | In progress |
+| NFR-009 | M9.5 | Done |

@@ -2,7 +2,7 @@
 
 > **Owns:** WHAT the app must do.
 > **Does not contain:** implementation detail (see ARCHITECTURE.md), progress status (see ROADMAP.md), reasons for technical choices (see DECISIONS.md).
-> **Last updated:** 2026-12-10
+> **Last updated:** 2026-12-29
 
 **Basis column:** `C` = confirmed by the product owner in the requirements discussion. `P` = proposed default by Claude, not binding until the owner confirms it. When confirmed, change `P` to `C` here and note it in SESSION_LOG.md.
 
@@ -153,7 +153,7 @@ A single individual per account. Each user's data is private to them. No sharing
 | NFR-006 | Cost: stay within the Firebase free (Spark) plan at personal-use scale. | C |
 | NFR-007 | Privacy: no third-party analytics or advertising SDKs in v1. All user data is deletable (FR-005). | C |
 | NFR-008 | Testability: business logic is pure and unit-tested. Firestore rules are tested on the emulator. | C |
-| NFR-009 | Navigation: the main areas (home, transactions, budgets, reports and a "More" list) are reachable in one tap from a bottom bar. Every other screen has a back control. A form's save and cancel actions sit in one row. The transaction history is visible without scrolling past its filters. | P |
+| NFR-009 | Navigation: the main areas (home, transactions, budgets, reports and a "More" list) are reachable in one tap from a bottom bar. Every other screen has a back control. A form's save and cancel actions sit in one row. The transaction history is visible without scrolling past its filters. | C |
 
 ## 6. Open questions
 

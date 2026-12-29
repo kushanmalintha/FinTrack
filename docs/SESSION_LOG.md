@@ -18,6 +18,18 @@
 
 ---
 
+## Session 22 — 2026-12-29 — M10 closed, v1.0.0
+
+**Goal:** Close the open requirements and tag the first release.
+**Done:** The owner uses the installed APK on an Android phone, reported no issues and asked to close every open item. FR-005, FR-090, FR-091, NFR-005, NFR-006, NFR-007 and NFR-009 are `Done`. NFR-009 is confirmed (`P` to `C`). FR-002 stays `Deferred` (D-026). The basis is the owner's report of normal use; the M9.5 and M10 lists in PLAYBOOK.md were not reported item by item. No code changed since the test run recorded in session 21. The commit is tagged `v1.0.0`.
+**Docs changed:** ROADMAP.md (seven rows `Done`, current milestone). PRD.md (NFR-009 confirmed).
+**Decisions made:** none.
+**Mismatches found:** none.
+**Next:** The owner publishes the GitHub release without the APK, because the repo is public and the APK is for personal use (D-027). New work starts with Prompt 4 in PLAYBOOK.md.
+**Blockers / open questions:** none.
+
+---
+
 ## Session 21 — 2026-12-29 — README restructured for GitHub visitors
 
 **Goal:** Restructure `README.md` for people who find the project on GitHub.
