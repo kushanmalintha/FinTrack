@@ -25,6 +25,7 @@
 **Docs changed:** README.md (rewritten). CLAUDE.md (README row in "Where each fact lives" now includes a short overview).
 **Decisions made:** none.
 **Mismatches found:** 84 tracked files were missing from the working tree (all of `src/features`, most tests, and the Budgets, Reports and Transactions tab screens). The owner had not deleted them on purpose, so they were restored from commit `cdf0362`. The cause is unknown. `node_modules` had also lost files, so `npm test`, typecheck and lint cannot run there until `npm ci` is run. In a separate copy of the project with a clean install, `npm test` (404), typecheck and lint pass. `npm run test:rules` was not run.
+**Follow-up (same day):** `npm ci` was run in the project folder and `node_modules` is complete again. `npm test` (404), `npm run test:rules` (166), typecheck and lint pass there. The app was not opened on a device.
 **Next:** The owner checks the M10 list in PLAYBOOK.md on a phone, then marks the M10 requirements `Done`.
 **Blockers / open questions:** none. NFR-009 is still `P`.
 
